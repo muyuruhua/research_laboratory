@@ -116,6 +116,22 @@ validate_wire_protocol_option() {
 }
 
 validate_wire_protocol_option
+if [[ "$DOCIMAGE" == "forked-daapd" && "$FUZZER" == "loopfuzz" &&
+      "${CHATAFL_MOCK_LLM:-0}" != "1" && "${SKIP_LOOPFUZZ_REBUILD:-0}" == "1" ]]; then
+  echo "[ERROR] live DAAP LoopFuzz requires rebuilding current source (SKIP_LOOPFUZZ_REBUILD=1)" >&2
+  exit 2
+fi
+if [[ "$DOCIMAGE" == "forked-daapd" && "$FUZZER" == "loopfuzz" &&
+      "${CHATAFL_MOCK_LLM:-0}" != "1" && "${CHATAFL_NO_LLM:-0}" != "1" &&
+      "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" != x ]]; then
+  echo "[ERROR] live DAAP LoopFuzz requires CHATAFL_LLM_TOTAL_CALL_CAP before LLM preflight" >&2
+  exit 2
+fi
+if [ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" = x ] &&
+   [[ ! "$CHATAFL_LLM_TOTAL_CALL_CAP" =~ ^[1-9][0-9]*$ ]]; then
+  echo "[ERROR] CHATAFL_LLM_TOTAL_CALL_CAP must be a positive integer" >&2
+  exit 2
+fi
 FUZZER_MEMORY_CAP="${ABLATION_DOCKER_MEM_CAP:-6g}"
 if [[ ! "${FUZZER_MEMORY_CAP}" =~ ^[1-9][0-9]*g$ ]]; then
     echo "[ERROR] ABLATION_DOCKER_MEM_CAP must be an integer GiB (for example 1g): ${FUZZER_MEMORY_CAP}" >&2
@@ -1104,7 +1120,7 @@ for i in $(seq 1 $RUNS); do
   _IMG_ID="$(docker inspect --format "{{.Id}}" "${DOCIMAGE}" 2>/dev/null || true)"
   [[ -n "${_IMG_ID}" ]]                       && TOKEN_FLAGS+=" -e CHATAFL_IMAGE_DIGEST=${_IMG_ID}"
   [[ -n "${CHATAFL_EPISODE_ENERGY:-}" ]]   && TOKEN_FLAGS+=" -e CHATAFL_EPISODE_ENERGY=${CHATAFL_EPISODE_ENERGY}"
-  [[ -n "${CHATAFL_LLM_TOTAL_CALL_CAP:-}" ]] && TOKEN_FLAGS+=" -e CHATAFL_LLM_TOTAL_CALL_CAP=${CHATAFL_LLM_TOTAL_CALL_CAP}"
+  [[ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" == x ]] && TOKEN_FLAGS+=" -e CHATAFL_LLM_TOTAL_CALL_CAP=${CHATAFL_LLM_TOTAL_CALL_CAP}"
   [[ -n "${CHATAFL_TOKEN_CAP:-}" ]]          && TOKEN_FLAGS+=" -e CHATAFL_TOKEN_CAP=${CHATAFL_TOKEN_CAP}"
   [[ -n "${CHATAFL_TOP_P:-}" ]]            && TOKEN_FLAGS+=" -e CHATAFL_TOP_P=${CHATAFL_TOP_P}"
   [[ -n "${CHATAFL_TOKEN_CAP:-}" ]]        && TOKEN_FLAGS+=" -e CHATAFL_TOKEN_CAP=${CHATAFL_TOKEN_CAP}"
@@ -1439,6 +1455,7 @@ collect_results_with_recovery
 # deliberately after collection so exit 137/incomplete tarballs cannot remain
 # labelled as completed.
 finalize_sample_status
+generate_run_summary "${SAVETO}"
 
 # Retain fuzz containers (stopped) for post-mortem; opt-in removal.
 for id in "${cids[@]}"; do

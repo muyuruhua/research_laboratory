@@ -1311,6 +1311,27 @@ esac
 fi
 
 GROUP_COUNT=${#GROUP_SPECS[@]}
+LIVE_LLM_GROUPS=0
+if [[ "${CHATAFL_NO_LLM:-0}" != "1" ]]; then
+  for _preflight_spec in "${GROUP_SPECS[@]}"; do
+    [[ ",${_preflight_spec#*|}," == *",CHATAFL_NO_LLM=1,"* ]] && continue
+    LIVE_LLM_GROUPS=1
+    break
+  done
+fi
+if [[ "$TARGET" == "forked-daapd" && "$CHATAFL_MOCK_LLM" != "1" &&
+      "${ABLATION_DRY_RUN:-0}" != "1" && "${SKIP_LOOPFUZZ_REBUILD:-0}" == "1" ]]; then
+  echo "[ERROR] live DAAP LoopFuzz requires rebuilding current source (SKIP_LOOPFUZZ_REBUILD=1) before LLM preflight" >&2
+  exit 2
+fi
+# The host LLM preflight sends a real request. Match the container's live DAAP
+# cap requirement before reaching that probe; pure no-LLM batches need neither.
+if [[ "$TARGET" == "forked-daapd" && "$CHATAFL_MOCK_LLM" != "1" &&
+      "${ABLATION_DRY_RUN:-0}" != "1" && "$LIVE_LLM_GROUPS" == "1" &&
+      ! "${CHATAFL_LLM_TOTAL_CALL_CAP:-}" =~ ^[1-9][0-9]*$ ]]; then
+  echo "[ERROR] live DAAP LoopFuzz requires positive CHATAFL_LLM_TOTAL_CALL_CAP before LLM preflight" >&2
+  exit 2
+fi
 EFFECTIVE_PARALLEL=$(( ABLATION_PARALLEL < GROUP_COUNT ? ABLATION_PARALLEL : GROUP_COUNT ))
 EFFECTIVE_CONTAINERS=$(( EFFECTIVE_PARALLEL * RUNS ))
 EFFECTIVE_MEM_NEEDED=$(( EFFECTIVE_CONTAINERS * MEMORY_PER_FUZZER + EFFECTIVE_PARALLEL * 1 + 2 ))
@@ -1356,6 +1377,8 @@ if [[ "$CHATAFL_MOCK_LLM" == "1" ]]; then
   echo "[PREFLIGHT] Mock mode: each LoopFuzz container starts and probes its own local gateway before fuzzing."
 elif [[ "${ABLATION_DRY_RUN:-0}" == "1" ]]; then
   echo "[PREFLIGHT] Offline dry-run: external gateway check skipped."
+elif [[ "$LIVE_LLM_GROUPS" == "0" ]]; then
+  echo "[PREFLIGHT] All arms disable LLM; external gateway check skipped."
 elif ! "${BASE_DIR}/scripts/check_llm.sh"; then
   echo "[ERROR] LLM 预检失败；未启动本批消融实验。请核对当前 KEY、LLM_MODEL 和 CHATAFL_LLM_BASE。" >&2
   exit 1

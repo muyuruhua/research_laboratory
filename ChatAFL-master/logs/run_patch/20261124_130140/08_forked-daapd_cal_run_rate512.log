@@ -74,3 +74,85 @@ LOOPFUZZ(forked-daapd): You can check logs by: docker logs -f fd3fcab4d04f
 LOOPFUZZ(forked-daapd): You can check logs by: docker logs -f 7dc200ae7f9a
 LOOPFUZZ(forked-daapd): You can check logs by: docker logs -f e872cf63e17c
 LOOPFUZZ(forked-daapd): You can stop all containers by: docker stop fd3fcab4d04f 7dc200ae7f9a e872cf63e17c
+
+LOOPFUZZ(forked-daapd): Collecting results and save them to ../ablation/results-forked-daapd_ablation_cal_run_rate512_timed-20261124T130140-1674027[recover] collecting out-forked-daapd-loopfuzz_1.tar.gz from fd3fcab4d04f
+[recover] collected out-forked-daapd-loopfuzz_1.tar.gz
+[recover] archive files complete after collection (coverage acceptance=incomplete): out-forked-daapd-loopfuzz_1.tar.gz
+[recover] collecting out-forked-daapd-loopfuzz_2.tar.gz from 7dc200ae7f9a
+[recover] collected out-forked-daapd-loopfuzz_2.tar.gz
+[recover] archive files complete after collection (coverage acceptance=incomplete): out-forked-daapd-loopfuzz_2.tar.gz
+[recover] collecting out-forked-daapd-loopfuzz_3.tar.gz from e872cf63e17c
+[recover] collected out-forked-daapd-loopfuzz_3.tar.gz
+[recover] archive files complete after collection (coverage acceptance=incomplete): out-forked-daapd-loopfuzz_3.tar.gz
+[
+  {
+    "archive": "out-forked-daapd-loopfuzz_1.tar.gz",
+    "status": "failed",
+    "reason": "exit_code_2",
+    "exit_code": "2"
+  },
+  {
+    "archive": "out-forked-daapd-loopfuzz_2.tar.gz",
+    "status": "failed",
+    "reason": "exit_code_2",
+    "exit_code": "2"
+  },
+  {
+    "archive": "out-forked-daapd-loopfuzz_3.tar.gz",
+    "status": "failed",
+    "reason": "exit_code_2",
+    "exit_code": "2"
+  }
+]
+
+LOOPFUZZ(forked-daapd): [KEEP] 3 fuzz container(s) STOPPED but RETAINED for post-mortem:
+LOOPFUZZ(forked-daapd): [KEEP]   forked-daapd-loopfuzz-run1-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851  (docker logs forked-daapd-loopfuzz-run1-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851 ; docker cp forked-daapd-loopfuzz-run1-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851:<path> .)
+LOOPFUZZ(forked-daapd): [KEEP]   forked-daapd-loopfuzz-run2-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851  (docker logs forked-daapd-loopfuzz-run2-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851 ; docker cp forked-daapd-loopfuzz-run2-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851:<path> .)
+LOOPFUZZ(forked-daapd): [KEEP]   forked-daapd-loopfuzz-run3-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851  (docker logs forked-daapd-loopfuzz-run3-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851 ; docker cp forked-daapd-loopfuzz-run3-1124-130143-ablation_cal_run_rate512_timed-20261124T-1676650-8851:<path> .)
+LOOPFUZZ(forked-daapd): [KEEP] remove them with:  docker rm -f fd3fcab4d04ff47fca2fc425abcf0a527b7d7f334808b782e008cc50a3e7d7a3 7dc200ae7f9a9f8747b07caed9f3ec32bedfbc198ffd9856c136c3614a71f465 e872cf63e17c33ac2157b01c00c1ac2754bf4fa717ab629ab5a4bf3eb3c5ef80
+LOOPFUZZ(forked-daapd): [KEEP] or export CHATAFL_CLEAN_CONTAINERS=1 to auto-remove next time.
+
+LOOPFUZZ(forked-daapd): I am done!
+[ERROR] Background exec job (pid=1676650) FAILED (exit=1)
+[recover] ✓ archive files complete (coverage acceptance=incomplete): out-forked-daapd-loopfuzz_1.tar.gz
+[recover] ✓ archive files complete (coverage acceptance=incomplete): out-forked-daapd-loopfuzz_2.tar.gz
+[recover] ✓ archive files complete (coverage acceptance=incomplete): out-forked-daapd-loopfuzz_3.tar.gz
+[
+  {
+    "archive": "out-forked-daapd-loopfuzz_1.tar.gz",
+    "status": "failed",
+    "reason": "exit_code_2",
+    "exit_code": "2"
+  },
+  {
+    "archive": "out-forked-daapd-loopfuzz_2.tar.gz",
+    "status": "failed",
+    "reason": "exit_code_2",
+    "exit_code": "2"
+  },
+  {
+    "archive": "out-forked-daapd-loopfuzz_3.tar.gz",
+    "status": "failed",
+    "reason": "exit_code_2",
+    "exit_code": "2"
+  }
+]
+
+==========================================
+❌ Volume挂载模式测试完成（存在失败的 exec 任务，退出码=1）
+==========================================
+[ABLATION:cal_run_rate512] 失败 (run_dev.sh exit=1)
+[ABLATION] cal_run_rate512 失败 (exit=1)
+[POSTRUN] elapsed-time evidence audit: /home/ckt/Documents/000_2026_test_dev/research_laboratory/ChatAFL-master/ablation/wallclock-audit-forked-daapd-timed-20261124T130140-1674027.log
+python3: can't open file '/home/ckt/Documents/000_2026_test_dev/research_laboratory/ChatAFL-master/ablation/q123_repair_smoke_20261114/audit_smoke.py': [Errno 2] No such file or directory
+
+========================================================
+  [ABLATION] 预设 core 全部完成！
+  ⚠️  WARNING: 1 组子进程返回非零退出码，请检查日志
+  结果目录：
+results-forked-daapd_ablation_cal_run_rate512_timed-20261124T130140-1674027
+========================================================
+
+[POSTRUN] Scanning for anomalies in ablation results...
+  ⚠️  results-forked-daapd_ablation_cal_run_rate512_timed-20261124T130140-1674027:  ABNORMAL_EXIT(2:out-forked-daapd-loopfuzz_1.tar.gz)  ABNORMAL_EXIT(2:out-forked-daapd-loopfuzz_2.tar.gz)  ABNORMAL_EXIT(2:out-forked-daapd-loopfuzz_3.tar.gz)
+[POSTRUN] Diagnostics complete.

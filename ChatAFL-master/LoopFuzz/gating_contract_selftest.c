@@ -25,6 +25,7 @@ double llm_active_top_p(void) { return 1.0; }
 int llm_active_max_tokens(void) { return 4096; }
 long chat_llm_cap_calls(void) { return -1; }
 long chat_llm_cap_tokens(void) { return -1; }
+void chat_llm_set_campaign_deadline(unsigned long long epoch_ms) { (void)epoch_ms; }
 
 static u8 test_trace_value = 1;
 static u8 test_driver_fault = FAULT_NONE;
@@ -61,6 +62,94 @@ static void write_test_file(const char *path, const void *data, size_t len) {
   assert(f);
   assert(fwrite(data, 1, len, f) == len);
   assert(fclose(f) == 0);
+}
+
+static void test_resume_cleanup_removes_enriched_seeds(void) {
+  char root[] = "/tmp/loopfuzz-resume-cleanup-selftest-XXXXXX";
+  assert(mkdtemp(root));
+  u8 *resume = alloc_printf("%s/_resume", root);
+  u8 *original = alloc_printf("%s/id:000000,orig:seed", resume);
+  u8 *enriched = alloc_printf("%s/enriched_0_id:000000,orig:seed", resume);
+  make_dir((char *)resume);
+  write_test_file((char *)original, "seed", 4);
+  write_test_file((char *)enriched, "enriched", 8);
+
+  u8 *saved_out_dir = out_dir;
+  out_dir = (u8 *)root;
+  nuke_resume_dir();
+  out_dir = saved_out_dir;
+  assert(access(resume, F_OK) == -1 && errno == ENOENT);
+  assert(rmdir(root) == 0);
+  ck_free(enriched);
+  ck_free(original);
+  ck_free(resume);
+}
+
+static void test_enrichment_completion_marker(void) {
+  char root[] = "/tmp/loopfuzz-enrichment-marker-selftest-XXXXXX";
+  assert(mkdtemp(root));
+  u8 *saved_out_dir = out_dir;
+  u8 saved_resume = in_place_resume;
+  out_dir = (u8 *)root;
+  in_place_resume = 1;
+  assert(startup_enrichment_needed());
+  mark_enrichment_complete();
+  assert(!startup_enrichment_needed());
+  in_place_resume = 0;
+  assert(startup_enrichment_needed());
+  in_place_resume = 1;
+  u8 *marker = alloc_printf("%s/.enrichment-complete", root);
+  write_test_file((char *)marker, "incomplete", 10);
+  assert(startup_enrichment_needed());
+  assert(unlink((char *)marker) == 0);
+  assert(rmdir(root) == 0);
+  ck_free(marker);
+  out_dir = saved_out_dir;
+  in_place_resume = saved_resume;
+}
+
+static void test_resume_grammar_cache_and_seed_guard(void) {
+  char root[] = "/tmp/loopfuzz-grammar-resume-selftest-XXXXXX";
+  assert(mkdtemp(root));
+  u8 *saved_out_dir = out_dir;
+  char *saved_protocol = protocol_name;
+  out_dir = (u8 *)root;
+  protocol_name = "HTTP";
+  u8 *grammar_dir = alloc_printf("%s/protocol-grammars", root);
+  u8 *output = alloc_printf("%s/llm-grammar-output-0", grammar_dir);
+  u8 *manifest = alloc_printf("%s/cache-manifest.json", grammar_dir);
+  make_dir((char *)grammar_dir);
+  char *rounds[TEMPLATE_CONSISTENCY_COUNT] = {"[\"GET\",\"Host: x\"]"};
+  char *loaded[TEMPLATE_CONSISTENCY_COUNT] = {0};
+  grammar_cache_write_atomic((char *)output, rounds[0]);
+  grammar_cache_commit("prompt-v1", rounds);
+  assert(grammar_cache_load("prompt-v1", loaded));
+  assert(!strcmp(loaded[0], rounds[0]) && !loaded[1]);
+  ck_free(loaded[0]); loaded[0] = NULL;
+  assert(!grammar_cache_load("prompt-v2", loaded));
+  write_test_file((char *)output, "corrupt", 7);
+  assert(!grammar_cache_load("prompt-v1", loaded));
+  assert(unlink((char *)manifest) == 0);
+  assert(!grammar_cache_load("prompt-v1", loaded));
+
+  u8 *resume = alloc_printf("%s/_resume", root);
+  u8 *enriched = alloc_printf("%s/enriched_0_id:000001", resume);
+  u8 *seed = alloc_printf("%s/" CASE_PREFIX "000001", resume);
+  make_dir((char *)resume);
+  write_test_file((char *)enriched, "seed", 4);
+  assert(!resume_dir_has_seed(resume));
+  write_test_file((char *)seed, "seed", 4);
+  assert(resume_dir_has_seed(resume));
+  assert(unlink((char *)seed) == 0);
+  assert(unlink((char *)enriched) == 0);
+  assert(rmdir((char *)resume) == 0);
+  assert(unlink((char *)output) == 0);
+  assert(rmdir((char *)grammar_dir) == 0);
+  assert(rmdir(root) == 0);
+  ck_free(seed); ck_free(enriched); ck_free(resume);
+  ck_free(manifest); ck_free(output); ck_free(grammar_dir);
+  protocol_name = saved_protocol;
+  out_dir = saved_out_dir;
 }
 
 static void assert_replay_seed(const char *path, const u8 *first,
@@ -264,6 +353,8 @@ static void test_provisional_replay_is_published_before_discovery(void) {
   struct queue_entry *old_queue_cur = queue_cur, *old_q_prev100 = q_prev100;
   u32 old_queued_paths = queued_paths;
   u32 old_candidate_id = llm_cur_candidate_id;
+  u32 old_candidate_first = candidate_message_first;
+  u32 old_candidate_count = candidate_message_count;
   u64 old_invocation = target_invocation_seq;
   u32 old_messages_sent = messages_sent;
   u8 old_provisional = provisional_enabled;
@@ -284,6 +375,28 @@ static void test_provisional_replay_is_published_before_discovery(void) {
   state_aware_mode = 1;
   extract_requests = &extract_requests_ftp;
   admission_test_exit_after_replay_publish = 0;
+
+  /* The candidate starts after the last message actually sent. No
+   * provisional file or queue entry may be published for that trial. */
+  candidate_message_first = 122;
+  candidate_message_count = 71;
+  messages_sent = 8;
+  assert(!admission_provisional_queue_candidate_n(1, 42, "direct-service", 0, 2));
+  assert(queued_paths == 0 && queue == NULL);
+  assert(access(raw_path, F_OK) != 0);
+  assert(access(replay_path, F_OK) != 0);
+  assert(access(checkpoint_path, F_OK) != 0);
+  candidate_message_first = 5;
+  candidate_message_count = 71;
+  assert(!admission_provisional_queue_candidate_n(1, 42, "direct-service", 0, 2));
+  assert(queued_paths == 0 && queue == NULL);
+  assert(access(raw_path, F_OK) != 0);
+  assert(access(replay_path, F_OK) != 0);
+  messages_sent = 2;
+  candidate_message_first = candidate_message_count = 0;
+  assert(!admission_provisional_queue_candidate_n(1, 42, "selftest", 0, 2));
+  assert(queued_paths == 0 && queue == NULL);
+  candidate_message_count = 2;
 
   pid_t child = fork();
   assert(child >= 0);
@@ -357,6 +470,8 @@ static void test_provisional_replay_is_published_before_discovery(void) {
   queue_cur = old_queue_cur; q_prev100 = old_q_prev100;
   queued_paths = old_queued_paths;
   llm_cur_candidate_id = old_candidate_id;
+  candidate_message_first = old_candidate_first;
+  candidate_message_count = old_candidate_count;
   target_invocation_seq = old_invocation;
   messages_sent = old_messages_sent;
   provisional_enabled = old_provisional;
@@ -1362,6 +1477,129 @@ static void test_prov_prefix_protect_m2(void) {
   assert(entry_m2_range(&root, 0, &start, &count) == 0);
 
   full_session_m2_override = saved_ov; prov_prefix_protect = saved_pp;
+}
+
+static void test_provisional_service_requires_executable_m2(void) {
+  static u32 seq = 230;
+  region_t regions[3] = {
+      {.state_count = 1, .state_sequence = &seq},
+      {.state_count = 1, .state_sequence = &seq},
+      {0}};
+  struct queue_entry root = {.is_provisional = 1, .regions = regions,
+                             .region_count = 3, .prov_budget_left = 64,
+                             .prov_deadline_ms = get_cur_time() + 60000};
+  struct queue_entry *saved_queue = queue, *saved_top = queue_top;
+  u8 saved_log = event_log_enabled, saved_prefix = prov_prefix_protect;
+  u64 saved_live = provisional_live;
+  queue = queue_top = &root;
+  event_log_enabled = 0;
+  provisional_live = 1;
+  prov_prefix_protect = 1;
+
+  assert(entry_can_fuzz_full_session(&root));
+  assert(!entry_can_fuzz_provisional_service(&root));
+  assert(provisional_select_service(NULL) == NULL);
+  assert(root.prov_expired && provisional_live == 0);
+
+  root.is_provisional = 1;
+  root.prov_expired = 0;
+  root.prov_budget_left = 64;
+  root.prov_cand_first = 1;
+  root.prov_cand_count = 1;
+  provisional_live = 1;
+  assert(entry_can_fuzz_provisional_service(&root));
+  assert(provisional_select_service(NULL) == &root);
+  assert(!root.prov_expired);
+
+  prov_prefix_protect = saved_prefix;
+  provisional_live = saved_live;
+  event_log_enabled = saved_log;
+  queue = saved_queue; queue_top = saved_top;
+}
+
+static void test_provisional_probe_requires_complete_candidate_window(void) {
+  struct queue_entry root = {.prov_cand_first = 1, .prov_cand_count = 2};
+  assert(!provisional_probe_window_complete(&root, 2, 2, 1));
+  assert(!provisional_probe_window_complete(&root, 3, 2, 1));
+  assert(provisional_probe_window_complete(&root, 3, 3, 1));
+  assert(provisional_probe_window_complete(&root, 3, 0, 0));
+  root.prov_cand_count = 0;
+  assert(!provisional_probe_window_complete(&root, 3, 3, 1));
+}
+
+static void test_fallback_distinguishes_ordinary_and_provisional_m2(void) {
+  u32 first_state = 220, second_state = 230;
+  region_t regions[2] = {{.state_count = 1, .state_sequence = &first_state}, {0}};
+  struct queue_entry ordinary = {.regions = regions, .region_count = 2};
+  struct queue_entry provisional = {.regions = regions, .region_count = 2,
+                                    .is_provisional = 1, .next = &ordinary};
+  struct queue_entry expired = {.prov_expired = 1};
+  ordinary.next = &expired;
+  struct queue_entry *saved_queue = queue;
+  u8 saved_override = full_session_m2_override;
+  u8 saved_prefix_protect = prov_prefix_protect;
+  queue = &provisional;
+  full_session_m2_override = 1;
+  prov_prefix_protect = 0;
+
+  u32 start = 99, count = 99;
+  assert(entry_m2_range(&ordinary, 0, &start, &count));
+  assert(start == 0 && count == 1);
+  assert(!entry_m2_range(&provisional, 0, &start, &count));
+  assert(next_executable_entry(NULL) == &ordinary);
+  struct scheduler_queue_diagnostics d = scheduler_count_queue();
+  assert(d.entries == 3 && d.expired == 1);
+  assert(d.missing_regions == 1 && d.zero_regions == 1);
+  assert(d.state0_normal == 2 && d.state0_current == 1);
+
+  char dir[] = "/tmp/loopfuzz-scheduler-diagnostic-selftest-XXXXXX";
+  assert(mkdtemp(dir));
+  u8 *saved_out_dir = out_dir;
+  u8 saved_event_log = event_log_enabled;
+  const char *saved_reason = scheduler_selection_reason;
+  out_dir = (u8 *)dir;
+  event_log_enabled = 1;
+  scheduler_selection_reason = "no-executable-seed";
+  scheduler_log_selection(NULL);
+  char path[PATH_MAX], line[4096];
+  snprintf(path, sizeof(path), "%s/scheduler-selections.jsonl", dir);
+  FILE *f = fopen(path, "r");
+  assert(f && fgets(line, sizeof(line), f));
+  assert(fclose(f) == 0);
+  struct json_object *record = json_tokener_parse(line), *value;
+  assert(record);
+  assert(json_object_object_get_ex(record, "queue_entries", &value) &&
+         json_object_get_int64(value) == 3);
+  assert(json_object_object_get_ex(record, "queue_prov_expired", &value) &&
+         json_object_get_int64(value) == 1);
+  assert(json_object_object_get_ex(record, "queue_missing_regions", &value) &&
+         json_object_get_int64(value) == 1);
+  assert(json_object_object_get_ex(record, "queue_zero_regions", &value) &&
+         json_object_get_int64(value) == 1);
+  assert(json_object_object_get_ex(record, "queue_state0_executable_normal", &value) &&
+         json_object_get_int64(value) == 2);
+  assert(json_object_object_get_ex(record, "queue_state0_executable_current", &value) &&
+         json_object_get_int64(value) == 1);
+  assert(json_object_object_get_ex(record, "full_session_m2_override", &value) &&
+         json_object_get_boolean(value));
+  json_object_put(record);
+  assert(unlink(path) == 0 && rmdir(dir) == 0);
+  out_dir = saved_out_dir;
+  event_log_enabled = saved_event_log;
+  scheduler_selection_reason = saved_reason;
+
+  assert(select_fallback_state(&ordinary) == first_state && !full_session_m2_override);
+
+  regions[1].state_count = 1;
+  regions[1].state_sequence = &second_state;
+  assert(next_executable_entry(NULL) == &provisional);
+  assert(select_fallback_state(&provisional) == 0 && full_session_m2_override);
+  assert(entry_m2_range(&provisional, 0, &start, &count));
+  assert(start == 0 && count == 2);
+
+  queue = saved_queue;
+  full_session_m2_override = saved_override;
+  prov_prefix_protect = saved_prefix_protect;
 }
 
 /* Channel-consistent accounting (2026-11-06, GLM53 audit): converted
@@ -2539,25 +2777,40 @@ static void test_response_progress_without_native_save(void) {
 static void test_q1_direct_service_route(void) {
   admission_evidence_t ev;
   u8 saved = q1_direct_service;
+  u32 saved_first = candidate_message_first;
+  u32 saved_count = candidate_message_count;
+  u32 saved_sent = messages_sent;
   memset(&ev, 0, sizeof(ev));
   ev.p_pass = 1; ev.r_pass = 1; ev.u_pass = 0;
   ev.g_code_pass = 1; ev.g_state_pass = 0;   /* strict-U reject w/ code */
   ev.disposition = EC_REJECT;
 
-  /* Route condition mirrored from admission_run_llm_candidate: with the
-   * flag off the disposition is untouched (gate semantics); with it on,
-   * both reject and durable outcomes satisfy the reroute predicate. */
-  q1_direct_service = 0;
-  assert(!(q1_direct_service && ev.p_pass && ev.r_pass &&
-           (ev.disposition == EC_REJECT || ev.disposition == EC_DURABLE)));
+  candidate_message_first = 122;
+  candidate_message_count = 71;
+  messages_sent = 8;
   q1_direct_service = 1;
-  assert(q1_direct_service && ev.p_pass && ev.r_pass && ev.disposition == EC_REJECT);
+  assert(!q1_direct_service_route(&ev, 1)); /* candidate was never sent */
+  candidate_message_first = 5;
+  assert(!q1_direct_service_route(&ev, 1)); /* partial candidate window */
+  candidate_message_first = 2;
+  candidate_message_count = 6;
+  assert(q1_direct_service_route(&ev, 1));
+  candidate_message_count = 0;
+  assert(!q1_direct_service_route(&ev, 1));
+  candidate_message_count = 2;
+
+  q1_direct_service = 0;
+  assert(!q1_direct_service_route(&ev, 1));
+  q1_direct_service = 1;
+  assert(q1_direct_service_route(&ev, 1));
   ev.disposition = EC_DURABLE;
-  assert(q1_direct_service && ev.p_pass && ev.r_pass &&
-         (ev.disposition == EC_REJECT || ev.disposition == EC_DURABLE));
+  assert(q1_direct_service_route(&ev, 1));
   ev.r_pass = 0;                                /* not replayable: no reroute */
-  assert(!(q1_direct_service && ev.p_pass && ev.r_pass));
+  assert(!q1_direct_service_route(&ev, 1));
   q1_direct_service = saved;
+  candidate_message_first = saved_first;
+  candidate_message_count = saved_count;
+  messages_sent = saved_sent;
 }
 
 /* S2 state-evidence retention (2026-11-05): the routing predicate must
@@ -2866,6 +3119,9 @@ static void test_code_durable_policy_and_witness_transaction(void) {
 
 int main(void) {
   trace_bits = ck_alloc(MAP_SIZE);
+  test_resume_cleanup_removes_enriched_seeds();
+  test_enrichment_completion_marker();
+  test_resume_grammar_cache_and_seed_guard();
   test_candidate_ids_without_log();
   test_wrapper_budget();
   test_expiry_pending_and_top_rated();
@@ -2885,6 +3141,9 @@ int main(void) {
   test_ordinary_edf_expiry_keeps_files();
   test_pipelined_span_binding();
   test_prov_prefix_protect_m2();
+  test_provisional_service_requires_executable_m2();
+  test_provisional_probe_requires_complete_candidate_window();
+  test_fallback_distinguishes_ordinary_and_provisional_m2();
   test_state_retain_route();
   test_channel_accounting();
   test_conversion_classification();

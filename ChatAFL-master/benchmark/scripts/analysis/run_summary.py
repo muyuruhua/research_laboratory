@@ -78,6 +78,9 @@ def classify_status(
       - Timeout shutdown race: ``timeout -k 2s`` sends SIGKILL when afl-fuzz
         is slow to exit after SIGTERM at the timeout mark. Runtime ~ timeout.
     """
+    # Existing staged snapshots remain pending until their legacy replay finishes.
+    if status == "awaiting_replay":
+        return status
     if exit_code == 137:
         if timeout_min is not None and runtime_min is not None:
             if runtime_min >= timeout_min - 7:

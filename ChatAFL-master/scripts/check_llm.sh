@@ -2,9 +2,17 @@
 # Build and exercise the real LoopFuzz client with the caller's environment.
 set -euo pipefail
 
+PREFLIGHT_ATTEMPTS="${CHATAFL_LLM_PREFLIGHT_ATTEMPTS:-3}"
+if [[ ! "$PREFLIGHT_ATTEMPTS" =~ ^[1-3]$ ]]; then
+  echo "[ERROR] CHATAFL_LLM_PREFLIGHT_ATTEMPTS must be 1, 2, or 3" >&2
+  exit 2
+fi
+PREFLIGHT_BACKOFF_SEC="${CHATAFL_LLM_PREFLIGHT_BACKOFF_SEC:-5}"
+
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PREFLIGHT_BUILD="$(mktemp -d "${TMPDIR:-/tmp}/loopfuzz-llm-preflight.XXXXXXXX")"
 trap 'rm -rf -- "$PREFLIGHT_BUILD"' EXIT
+export CHATAFL_LLM_PREFLIGHT_DIR="$PREFLIGHT_BUILD"
 
 "${CC:-gcc}" -O1 -g -ffunction-sections -fdata-sections -Wno-unused-result \
   -I "$PROJECT_ROOT/LoopFuzz" \
@@ -18,8 +26,6 @@ trap 'rm -rf -- "$PREFLIGHT_BUILD"' EXIT
 # minute all passed). The probe itself is a cheap one-shot completion, so
 # retry it a bounded number of times with a short backoff before declaring
 # the environment broken; a genuinely down gateway still fails in ~2 min.
-PREFLIGHT_ATTEMPTS="${CHATAFL_LLM_PREFLIGHT_ATTEMPTS:-3}"
-PREFLIGHT_BACKOFF_SEC="${CHATAFL_LLM_PREFLIGHT_BACKOFF_SEC:-5}"
 for _attempt in $(seq 1 "$PREFLIGHT_ATTEMPTS"); do
   if "$PREFLIGHT_BUILD/llm-preflight"; then
     exit 0

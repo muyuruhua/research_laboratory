@@ -78,6 +78,8 @@ def coverage_acceptance(path, allow_legacy=False):
 
 
 def reconcile_values(previous, row, actual, complete, acceptance='unknown'):
+    if previous.get('status') == 'awaiting_replay':
+        return None
     if actual['Id'] != row['container_id']:
         raise ValueError('Docker identity does not match manifest')
     state = actual['State']
@@ -120,6 +122,9 @@ def reconcile(directory):
         path = directory / '.sample_status' / (row['archive_name'] + '.status')
         original = path.read_text() if path.exists() else ''
         previous = dict(line.split('=', 1) for line in original.splitlines() if '=' in line)
+        if previous.get('status') == 'awaiting_replay':
+            report.append(dict(archive=row['archive_name'], action='legacy snapshot; unchanged'))
+            continue
         archive_path = directory / row['archive_name']
         require_terminal = row.get('fuzzer', 'loopfuzz') == 'loopfuzz'
         complete = archive_present(archive_path, require_terminal)

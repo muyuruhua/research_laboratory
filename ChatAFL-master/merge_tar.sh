@@ -10,21 +10,19 @@
 #   Mode 2 (auto): merge_tar.sh --auto <parent_dir>
 #     Scan parent_dir for all results-<target>_<timestamp> subdirectories,
 #     group them by target name, merge into the earliest-timestamp directory
-#     for each target, then delete the redundant later directories.
+#     for each target, then archive the later directories under .merged_sources/.
 #
 # Information-preservation contract (2026-10-10 revision):
 #   For every merged tarball out-<prefix>_<old>.tar.gz -> out-<prefix>_<new>.tar.gz
 #   the merge also
-#     * rewrites the appended run_summary.csv rows (source + run columns) to
-#       the NEW archive name, so every CSV row keeps matching a real file;
+#     * regenerates run_summary.csv from the merged archives and sidecars;
 #     * copies .sample_status/<old>.status to <new>.status and rewrites its
 #       archive_name= line (preserves status/reason/exit_code/container_id/
 #       finished_at, the source of invalid_reason/exit_code/diagnostics_dir
 #       for later CSV regeneration);
 #     * appends .result_manifest.tsv rows with the archive_name/run columns
 #       rewritten.
-#   DRY_RUN=1 now performs no mutation at all (it used to merge then skip
-#   only the deletion).
+#   DRY_RUN=1 performs no mutation in either mode.
 #
 # Target-to-protocol mapping (for validation/reporting):
 #   FTP:  lightftp, bftpd, proftpd, pure-ftpd
@@ -34,7 +32,7 @@
 #   HTTP: forked-daapd, lighttpd1
 #   MQTT: mosquitto
 
-set -e
+set -euo pipefail
 
 # ── Protocol map (for display only; merging is name-based) ──────────
 declare -A PROTO_MAP=(
@@ -42,6 +40,7 @@ declare -A PROTO_MAP=(
     [exim]=SMTP [live555]=RTSP [kamailio]=SIP [forked-daapd]=HTTP
     [lighttpd1]=HTTP [mosquitto]=MQTT
 )
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ── Helpers ─────────────────────────────────────────────────────────
 log()  { echo "[$(date +%H:%M:%S)] $*"; }
@@ -64,9 +63,7 @@ merge_manifest() {
     local src_tsv="$src_dir/.result_manifest.tsv" dst_tsv="$dst_dir/.result_manifest.tsv"
     [ -f "$src_tsv" ] || return 0
     if [ ! -f "$dst_tsv" ]; then
-        cp "$src_tsv" "$dst_tsv"
-        log "  copied .result_manifest.tsv from $(basename "$src_dir")"
-        return 0
+        head -n 1 "$src_tsv" > "$dst_tsv"
     fi
     python3 - "$src_tsv" "$dst_tsv" "$map_file" <<'PY'
 import csv, sys
@@ -99,11 +96,12 @@ for i, h in enumerate(header):
 with open(dst, "a", newline="") as f:
     w = csv.writer(f, delimiter="\t")
     for row in body:
-        if arch_i is not None and arch_i < len(row) and row[arch_i] in rename:
-            new = rename[row[arch_i]]
-            row[arch_i] = new
-            if run_i is not None and run_i < len(row):
-                row[run_i] = new_run(new)
+        if arch_i is None or arch_i >= len(row) or row[arch_i] not in rename:
+            continue
+        new = rename[row[arch_i]]
+        row[arch_i] = new
+        if run_i is not None and run_i < len(row):
+            row[run_i] = new_run(new)
         w.writerow(row)
 PY
     log "  appended manifest rows from $(basename "$src_dir")"
@@ -118,9 +116,13 @@ scan_counters() {
         [ -e "$f" ] || continue
         local filename prefix num
         filename=$(basename "$f")
-        prefix=$(echo "$filename" | sed -E 's/_[0-9]+\.tar\.gz$//')
-        num=$(echo "$filename" | sed -E 's/^.*_([0-9]+)\.tar\.gz$/\1/')
-        if [[ -z "${counter[$prefix]}" || ${counter[$prefix]} -lt $num ]]; then
+        if [[ ! "$filename" =~ ^(out-.+)_([0-9]+)\.tar\.gz$ ]]; then
+            warn "invalid archive name: $filename (skipped)"
+            continue
+        fi
+        prefix="${BASH_REMATCH[1]}"
+        num="${BASH_REMATCH[2]}"
+        if [[ -z "${counter[$prefix]:-}" || ${counter[$prefix]} -lt $num ]]; then
             counter[$prefix]=$num
         fi
     done
@@ -128,7 +130,7 @@ scan_counters() {
 
 # Copy tarballs from src_dir into dst_dir with sequential renaming.
 # Also migrates .sample_status sidecars and .result_manifest rows, and
-# records the old->new mapping for the CSV rewrite in merge_summaries.
+# records the old->new mapping for manifest rewriting.
 merge_into() {
     local src_dir="$1" dst_dir="$2"
     [ -d "$src_dir" ] || { warn "skip non-existent: $src_dir"; return 0; }
@@ -144,17 +146,25 @@ merge_into() {
         [ -e "$f" ] || continue
         local filename prefix new_name
         filename=$(basename "$f")
-        prefix=$(echo "$filename" | sed -E 's/_[0-9]+\.tar\.gz$//')
-        if [[ -z "${counter[$prefix]}" ]]; then
+        if [[ ! "$filename" =~ ^(out-.+)_([0-9]+)\.tar\.gz$ ]]; then
+            warn "invalid archive name: $filename (skipped)"
+            continue
+        fi
+        prefix="${BASH_REMATCH[1]}"
+        if [[ -z "${counter[$prefix]:-}" ]]; then
             counter[$prefix]=0
         fi
         counter[$prefix]=$((counter[$prefix] + 1))
         new_name="${prefix}_${counter[$prefix]}.tar.gz"
-        cp "$f" "$dst_dir/$new_name"
+        [ ! -e "$dst_dir/$new_name" ] || die "destination already exists: $dst_dir/$new_name"
+        cp -- "$f" "$dst_dir/$new_name"
+        cmp -s -- "$f" "$dst_dir/$new_name" || die "copy verification failed: $f"
         printf '%s\t%s\n' "$filename" "$new_name" >> "$map_file"
         # migrate status sidecar
         if [ -f "$src_dir/.sample_status/$filename.status" ]; then
             mkdir -p "$dst_dir/.sample_status"
+            [ ! -e "$dst_dir/.sample_status/$new_name.status" ] ||
+                die "status destination already exists: $new_name"
             copy_status_sidecar "$src_dir/.sample_status/$filename.status" \
                                "$dst_dir/.sample_status/$new_name.status"
         else
@@ -166,346 +176,124 @@ merge_into() {
     # migrate manifest rows (no-op when the source has no manifest)
     merge_manifest "$src_dir" "$dst_dir" "$map_file"
 
-    # export the mapping for merge_summaries via a per-pair file list
+    # Keep the map until the merged summary and manifest are written.
     MERGE_MAP_FILES+=("$map_file")
 
     log "  merged $count tarballs from $(basename "$src_dir")"
 }
 
-# Merge run_summary.csv files: append source rows with the `source` and
-# `run` columns rewritten to the NEW archive names recorded by merge_into.
-merge_summaries() {
-    local dst_dir="$1"; shift
-    local target_csv="$dst_dir/run_summary.csv"
+auto_merge() {
+    local parent="$1" d dname target sortkey month day ts m year
+    local recognized=0 skipped=0 line main_dir src proto
+    [ -d "$parent" ] || die "parent dir not found: $parent"
+    log "Auto-merge mode: scanning $parent"
 
-    # If target has no CSV, synthesize one from the first source that has one,
-    # applying its rename map (the map for that pair is MERGE_MAP_FILES[0]).
-    if [ ! -f "$target_csv" ]; then
-        local idx=0
-        for src in "$@"; do
-            if [ -f "$src/run_summary.csv" ]; then
-                python3 - "$src/run_summary.csv" "$target_csv" "${MERGE_MAP_FILES[$idx]}" <<'PY'
-import csv, sys, re
-src_csv, dst_csv, map_file = sys.argv[1], sys.argv[2], sys.argv[3]
-rename = {}
-for line in open(map_file):
-    line = line.rstrip("\n")
-    if "\t" in line:
-        old, new = line.split("\t", 1)
-        rename[old] = new
-def new_run(name):
-    m = re.search(r"_(\d+)\.tar\.gz$", name)
-    return str(int(m.group(1))) if m else None
-with open(src_csv, newline="") as f:
-    reader = csv.DictReader(f)
-    fields = reader.fieldnames
-    rows = list(reader)
-with open(dst_csv, "w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=fields)
-    w.writeheader()
-    for row in rows:
-        old = row.get("source", "")
-        if old in rename:
-            row["source"] = rename[old]
-            nr = new_run(rename[old])
-            if nr is not None and "run" in row:
-                row["run"] = nr
-        w.writerow(row)
-PY
-                log "  copied run_summary.csv from $(basename "$src") (renamed)"
-                break
-            fi
-            idx=$((idx + 1))
-        done
-        return 0
-    fi
-
-    # Append rows from each source, rewriting source/run per its map.
-    local idx=0
-    for src in "$@"; do
-        if [ -f "$src/run_summary.csv" ]; then
-            python3 - "$src/run_summary.csv" "$target_csv" "${MERGE_MAP_FILES[$idx]}" <<'PY'
-import csv, sys, re
-src_csv, dst_csv, map_file = sys.argv[1], sys.argv[2], sys.argv[3]
-rename = {}
-for line in open(map_file):
-    line = line.rstrip("\n")
-    if "\t" in line:
-        old, new = line.split("\t", 1)
-        rename[old] = new
-def new_run(name):
-    m = re.search(r"_(\d+)\.tar\.gz$", name)
-    return str(int(m.group(1))) if m else None
-appended = unmatched = 0
-with open(src_csv, newline="") as f:
-    reader = csv.DictReader(f)
-    fields = reader.fieldnames
-    rows = list(reader)
-with open(dst_csv, "a", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=fields)
-    for row in rows:
-        old = row.get("source", "")
-        if old in rename:
-            row["source"] = rename[old]
-            nr = new_run(rename[old])
-            if nr is not None and "run" in row:
-                row["run"] = nr
-            appended += 1
-        else:
-            unmatched += 1
-        w.writerow(row)
-if unmatched:
-    sys.stderr.write(f"[merge_tar] WARN: {unmatched} row(s) in {src_csv} had no archive mapping\n")
-PY
-            log "  appended rows from $(basename "$src")/run_summary.csv (renamed)"
-        fi
-        idx=$((idx + 1))
-    done
-}
-
-# ── Mode detection ─────────────────────────────────────────────────
-if [ "$1" == "--auto" ]; then
-    # ══════════════════════════════════════════════════════════════
-    # Mode 2: Auto-merge by target name
-    # ══════════════════════════════════════════════════════════════
-    PARENT_DIR="$2"
-    [ -z "$PARENT_DIR" ] && die "Usage: $0 --auto <parent_dir>"
-    [ ! -d "$PARENT_DIR" ] && die "parent dir not found: $PARENT_DIR"
-
-    log "Auto-merge mode: scanning $PARENT_DIR"
-
-    # Discover all results-* directories, extract target name and timestamp
-    declare -A target_dirs   # target → space-separated list of "ts dir"
-    for d in "$PARENT_DIR"/results-*; do
+    declare -A target_dirs=()
+    for d in "$parent"/results-*; do
         [ -d "$d" ] || continue
         dname=$(basename "$d")
-        # Parse: results-<target>_<Month>-<DD>_<HH>-<MM>-<SS>
-        if [[ "$dname" =~ ^results-(.+)_(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-([0-9]{2})_([0-9]{2})-([0-9]{2})-([0-9]{2})$ ]]; then
+        if [[ "$dname" =~ ^results-(.+)_timed-([0-9]{8}T[0-9]{6})-([0-9]+)$ ]]; then
+            target="${BASH_REMATCH[1]}"
+            sortkey="${BASH_REMATCH[2]}-${BASH_REMATCH[3]}"
+        elif [[ "$dname" =~ ^results-(.+)_([0-9]{8}T[0-9]{6})$ ]]; then
+            target="${BASH_REMATCH[1]}"
+            sortkey="${BASH_REMATCH[2]}"
+        elif [[ "$dname" =~ ^results-(.+)_(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-([0-9]{2})_([0-9]{2})-([0-9]{2})-([0-9]{2})$ ]]; then
             target="${BASH_REMATCH[1]}"
             month="${BASH_REMATCH[2]}"
             day="${BASH_REMATCH[3]}"
             ts="${BASH_REMATCH[4]}${BASH_REMATCH[5]}${BASH_REMATCH[6]}"
-
-            # Convert month name to number for proper sorting
             case "$month" in
                 Jan) m=01;; Feb) m=02;; Mar) m=03;; Apr) m=04;;
                 May) m=05;; Jun) m=06;; Jul) m=07;; Aug) m=08;;
                 Sep) m=09;; Oct) m=10;; Nov) m=11;; Dec) m=12;;
             esac
-
-            # Build sortable timestamp: YYYYMMDDHHMMSS (use current year)
-            year=$(date +%Y)
-            sortkey="${year}${m}${day}${ts}"
-            target_dirs[$target]="${target_dirs[$target]:-} $sortkey|$d"
-        elif [[ "$dname" =~ ^results-(.+)_([0-9]{8}T[0-9]{6})$ ]]; then
-            # Alternate timestamp format: results-<target>_<YYYYMMDD>T<HHMMSS>
-            target="${BASH_REMATCH[1]}"
-            sortkey="${BASH_REMATCH[2]}"
-            target_dirs[$target]="${target_dirs[$target]:-} $sortkey|$d"
+            year=$(date -r "$d" +%Y)
+            sortkey="${year}${m}${day}T${ts}"
         else
             warn "unrecognized pattern: $dname (skipped)"
+            skipped=$((skipped + 1))
+            continue
         fi
+        target_dirs["$target"]+="${sortkey}|${d}"$'\n'
+        recognized=$((recognized + 1))
     done
+    [ "$recognized" -gt 0 ] || die "no recognized results directories under $parent ($skipped skipped)"
 
-    # Process each target
     for target in "${!target_dirs[@]}"; do
-        proto="${PROTO_MAP[$target]:-unknown}"
-        log ""
+        proto="${target%%_ablation_*}"
+        proto="${PROTO_MAP[$proto]:-unknown}"
         log "=== Target: $target ($proto) ==="
-
-        # Sort dirs by timestamp (earliest first)
-        sorted=$(echo "${target_dirs[$target]}" | tr ' ' '\n' | sort -t'|' -k1,1 | head -n -0)
-        # Get the earliest directory (main dir)
-        main_dir=""
+        mapfile -t sorted < <(printf '%s' "${target_dirs[$target]}" | LC_ALL=C sort -t'|' -k1,1 -k2,2)
+        main_dir="${sorted[0]#*|}"
+        log "  main (earliest): $(basename "$main_dir")"
         others=()
-        while IFS='|' read -r sk dir; do
-            [ -z "$dir" ] && continue
-            if [ -z "$main_dir" ]; then
-                main_dir="$dir"
-                log "  main (earliest): $(basename "$dir")"
-            else
-                others+=("$dir")
-                log "  to merge: $(basename "$dir")"
-            fi
-        done <<< "$sorted"
-
-        # Skip if only one directory
-        [ ${#others[@]} -eq 0 ] && { log "  only one dir, nothing to merge"; continue; }
-
-        # DRY_RUN performs no mutation at all: report the plan only.
-        if [ "${DRY_RUN:-0}" == "1" ]; then
-            log "  [DRY RUN] would merge ${#others[@]} dir(s) into $(basename "$main_dir") and delete them"
+        for line in "${sorted[@]:1}"; do
+            src="${line#*|}"
+            others+=("$src")
+            log "  to merge: $(basename "$src")"
+        done
+        if [ "${#others[@]}" -eq 0 ]; then
+            log "  only one dir, nothing to merge"
+            continue
+        fi
+        if [ "${DRY_RUN:-0}" = 1 ]; then
+            log "  [DRY RUN] would merge ${#others[@]} dir(s) into $(basename "$main_dir")"
             continue
         fi
 
+        # Keep complete source directories, including diagnostics and quarantined runs.
+        for src in "${others[@]}"; do
+            [ ! -e "$parent/.merged_sources/$(basename "$src")" ] ||
+                die "source archive already exists: $parent/.merged_sources/$(basename "$src")"
+        done
         MERGE_MAP_FILES=()
-        # Merge tarballs (+ sidecars + manifests)
         for src in "${others[@]}"; do
             merge_into "$src" "$main_dir"
         done
-
-        # Merge run_summary.csv (with rename-aware row rewriting)
-        merge_summaries "$main_dir" "${others[@]}"
-
-        # Clean up map files
-        rm -f "${MERGE_MAP_FILES[@]:-/dev/null}"
-
-        # Delete redundant directories only after their CSV rows, status
-        # sidecars, and manifest rows have been merged into the main dir.
+        python3 "$SCRIPT_DIR/benchmark/scripts/analysis/run_summary.py" \
+            "$main_dir" -o "$main_dir/run_summary.csv"
+        rm -f -- "${MERGE_MAP_FILES[@]}"
+        mkdir -p "$parent/.merged_sources"
         for src in "${others[@]}"; do
-            rm -rf "$src"
-            log "  deleted: $(basename "$src")"
+            mv -- "$src" "$parent/.merged_sources/"
+            log "  archived source: $(basename "$src")"
         done
-
-        # Report totals
-        total=$(ls "$main_dir"/*.tar.gz 2>/dev/null | wc -l)
-        n_status=$(ls "$main_dir"/.sample_status/*.status 2>/dev/null | wc -l)
-        n_csv=$(awk 'NR>1' "$main_dir/run_summary.csv" 2>/dev/null | wc -l)
-        log "  result: $total tarballs, $n_status status files, $n_csv csv rows in $(basename "$main_dir")"
+        log "  result: ${#others[@]} source dir(s) merged into $(basename "$main_dir")"
     done
+    log "Auto-merge done: $recognized recognized, $skipped skipped"
+}
 
-    log ""
-    log "✅ Auto-merge done."
+# ── Mode selection ────────────────────────────────────────────────
+if [ "$#" -eq 0 ]; then
+    die "Usage: $0 <main_dir> <subdir1> [...] | $0 --auto <parent_dir> | $0 <parent_dir>"
+fi
 
+if [ "$1" = "--auto" ]; then
+    [ "$#" -eq 2 ] || die "Usage: $0 --auto <parent_dir>"
+    auto_merge "$2"
+elif [ "$#" -eq 1 ]; then
+    auto_merge "$1"
 else
-    # ══════════════════════════════════════════════════════════════
-    # Mode 1: Original explicit merge (or auto-detect single parent dir)
-    # ══════════════════════════════════════════════════════════════
-    MAIN_DIR="$1"
+    main_dir="$1"
     shift
-
-    if [ -z "$MAIN_DIR" ]; then
-        echo "Usage: $0 <main_dir> <subdir1> [subdir2 ...]"
-        echo "       $0 --auto <parent_dir>"
-        echo "       $0 <parent_dir>          (auto-detected if it contains results-* subdirs)"
-        exit 1
-    fi
-
-    [ ! -d "$MAIN_DIR" ] && die "dir not found: $MAIN_DIR"
-
-    # Auto-detect: single argument that is a parent dir containing results-* subdirs
-    if [ $# -eq 0 ]; then
-        n_results=$(ls -d "$MAIN_DIR"/results-* 2>/dev/null | wc -l)
-        n_tarballs=$(ls "$MAIN_DIR"/*.tar.gz 2>/dev/null | wc -l)
-
-        if [ "$n_results" -gt 0 ] && [ "$n_tarballs" -eq 0 ]; then
-            # It's a parent directory with results-* subdirs → switch to auto mode
-            log "Auto-detected parent dir with $n_results results-* subdirs, switching to auto mode"
-            PARENT_DIR="$MAIN_DIR"
-            # Re-invoke the auto-merge logic inline (can't re-enter the if-block)
-            # Fall through by setting a flag
-            AUTO_MODE=1
-        else
-            die "single dir '$MAIN_DIR' has no results-* subdirs (and is not a main dir with subdirs).\nUsage: $0 <main_dir> <subdir1> [...] or $0 --auto <parent_dir>"
-        fi
-    fi
-
-    if [ "${AUTO_MODE:-0}" == "1" ]; then
-        # ── Inline auto-merge (same logic as --auto mode) ──
-        log "Auto-merge mode: scanning $PARENT_DIR"
-
-        declare -A target_dirs
-        for d in "$PARENT_DIR"/results-*; do
-            [ -d "$d" ] || continue
-            dname=$(basename "$d")
-            if [[ "$dname" =~ ^results-(.+)_(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-([0-9]{2})_([0-9]{2})-([0-9]{2})-([0-9]{2})$ ]]; then
-                target="${BASH_REMATCH[1]}"
-                month="${BASH_REMATCH[2]}"
-                day="${BASH_REMATCH[3]}"
-                ts="${BASH_REMATCH[4]}${BASH_REMATCH[5]}${BASH_REMATCH[6]}"
-                case "$month" in
-                    Jan) m=01;; Feb) m=02;; Mar) m=03;; Apr) m=04;;
-                    May) m=05;; Jun) m=06;; Jul) m=07;; Aug) m=08;;
-                    Sep) m=09;; Oct) m=10;; Nov) m=11;; Dec) m=12;;
-                esac
-                year=$(date +%Y)
-                sortkey="${year}${m}${day}${ts}"
-                target_dirs[$target]="${target_dirs[$target]:-} $sortkey|$d"
-            elif [[ "$dname" =~ ^results-(.+)_([0-9]{8}T[0-9]{6})$ ]]; then
-                # Alternate timestamp format: results-<target>_<YYYYMMDD>T<HHMMSS>
-                target="${BASH_REMATCH[1]}"
-                sortkey="${BASH_REMATCH[2]}"
-                target_dirs[$target]="${target_dirs[$target]:-} $sortkey|$d"
-            else
-                warn "unrecognized pattern: $dname (skipped)"
-            fi
-        done
-
-        for target in "${!target_dirs[@]}"; do
-            proto="${PROTO_MAP[$target]:-unknown}"
-            # Try to extract base target name (strip _ablation_ suffix etc.)
-            base_target=$(echo "$target" | sed 's/_ablation_.*//;s/_EFF$//')
-            proto="${PROTO_MAP[$base_target]:-${PROTO_MAP[$target]:-unknown}}"
-            log ""
-            log "=== Target: $target ($proto) ==="
-
-            sorted=$(echo "${target_dirs[$target]}" | tr ' ' '\n' | sort -t'|' -k1,1)
-            main_dir=""
-            others=()
-            while IFS='|' read -r sk dir; do
-                [ -z "$dir" ] && continue
-                if [ -z "$main_dir" ]; then
-                    main_dir="$dir"
-                    log "  main (earliest): $(basename "$dir")"
-                else
-                    others+=("$dir")
-                    log "  to merge: $(basename "$dir")"
-                fi
-            done <<< "$sorted"
-
-            [ ${#others[@]} -eq 0 ] && { log "  only one dir, nothing to merge"; continue; }
-
-            # DRY_RUN performs no mutation at all: report the plan only.
-            if [ "${DRY_RUN:-0}" == "1" ]; then
-                log "  [DRY RUN] would merge ${#others[@]} dir(s) into $(basename "$main_dir") and delete them"
-                continue
-            fi
-
-            MERGE_MAP_FILES=()
-            for src in "${others[@]}"; do
-                merge_into "$src" "$main_dir"
-            done
-
-            merge_summaries "$main_dir" "${others[@]}"
-
-            rm -f "${MERGE_MAP_FILES[@]:-/dev/null}"
-
-            for src in "${others[@]}"; do
-                rm -rf "$src"
-                log "  deleted: $(basename "$src")"
-            done
-
-            total=$(ls "$main_dir"/*.tar.gz 2>/dev/null | wc -l)
-            n_status=$(ls "$main_dir"/.sample_status/*.status 2>/dev/null | wc -l)
-            n_csv=$(awk 'NR>1' "$main_dir/run_summary.csv" 2>/dev/null | wc -l)
-            log "  result: $total tarballs, $n_status status files, $n_csv csv rows in $(basename "$main_dir")"
-        done
-
-        log ""
-        log "✅ Auto-merge done."
-        exit 0
-    fi
-
-    log "Main dir: $MAIN_DIR"
-    log "Sub dirs: $*"
-
-    scan_counters "$MAIN_DIR"
+    [ -d "$main_dir" ] || die "main dir not found: $main_dir"
     MERGE_MAP_FILES=()
-    MERGED_DIRS=()
-
-    for dir in "$@"; do
-        [ ! -d "$dir" ] && { warn "skip non-existent: $dir"; continue; }
-        [ "$dir" == "$MAIN_DIR" ] && continue
-
-        log "Processing: $dir"
-        merge_into "$dir" "$MAIN_DIR"
-        MERGED_DIRS+=("$dir")
+    merged=0
+    for src in "$@"; do
+        [ -d "$src" ] || die "source dir not found: $src"
+        [ "$src" = "$main_dir" ] && continue
+        if [ "${DRY_RUN:-0}" = 1 ]; then
+            log "  [DRY RUN] would merge $(basename "$src") into $(basename "$main_dir")"
+            continue
+        fi
+        merge_into "$src" "$main_dir"
+        merged=$((merged + 1))
     done
-
-    # Mode 1 now also merges the CSVs (it used to leave source rows behind).
-    # Only actually-merged dirs are passed so the rename maps stay aligned.
-    [ ${#MERGED_DIRS[@]} -gt 0 ] && merge_summaries "$MAIN_DIR" "${MERGED_DIRS[@]}"
-    rm -f "${MERGE_MAP_FILES[@]:-/dev/null}"
-
-    log "✅ Merge done."
+    if [ "$merged" -gt 0 ]; then
+        python3 "$SCRIPT_DIR/benchmark/scripts/analysis/run_summary.py" \
+            "$main_dir" -o "$main_dir/run_summary.csv"
+    fi
+    rm -f -- "${MERGE_MAP_FILES[@]}"
+    log "Merge done: $merged source dir(s)"
 fi

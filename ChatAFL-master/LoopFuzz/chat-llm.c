@@ -9,8 +9,10 @@
 #include <limits.h>
 #include <math.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/mman.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <errno.h>
 #include <time.h>
@@ -60,6 +62,8 @@ static int is_garbage_response(const char *response, size_t len);
 /* --- curl global lifecycle (call once from main thread) --- */
 void chat_llm_apply_sampling_env(void); /* defined below */
 static void chat_llm_budget_init(void);
+static json_object *chat_llm_parse_json(const char *text);
+static int chat_llm_reservations_fd = -1;
 void chat_llm_global_init(void)  {
     if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
         fprintf(stderr, "[LLM] curl global initialization failed; requests disabled.\n");
@@ -68,7 +72,13 @@ void chat_llm_global_init(void)  {
     chat_llm_apply_sampling_env();
     chat_llm_budget_init();
 }
-void chat_llm_global_cleanup(void) { curl_global_cleanup(); }
+void chat_llm_global_cleanup(void) {
+    if (chat_llm_reservations_fd >= 0) {
+        close(chat_llm_reservations_fd);
+        chat_llm_reservations_fd = -1;
+    }
+    curl_global_cleanup();
+}
 
 /* Per-call token usage — populated from the API "usage" object.
  * __thread: each enrichment worker thread gets its own copy so that
@@ -94,11 +104,12 @@ struct chat_llm_shared_budget {
     unsigned long long calls_seq;
     unsigned long long calls;  /* reservations, including interrupted attempts */
     unsigned long long tokens; /* reported completed prompt+completion only */
+    int quota_exhausted;       /* 403 circuit breaker shared with fork helpers */
+    int ledger_failed;         /* a capped campaign must not run without durable reservations */
 };
 static struct chat_llm_shared_budget *llm_budget;
 static int llm_budget_init_attempted;
 static long llm_cap_total_calls = -1;           /* CHATAFL_LLM_TOTAL_CALL_CAP */
-static int llm_quota_exhausted = 0;              /* 403 quota circuit breaker */
 static long llm_cap_total_tokens = -1;          /* CHATAFL_TOKEN_CAP */
 #include <sys/time.h>
 static __thread char g_llm_last_req[65536];   /* last POST body (this thread) */
@@ -141,14 +152,135 @@ static int chat_llm_budget_lock(void) {
     return error == 0;
 }
 
+static int chat_llm_quota_open(void) {
+    if (!chat_llm_budget_lock()) return 1;
+    int open = llm_budget->quota_exhausted;
+    pthread_mutex_unlock(&llm_budget->mutex);
+    return open;
+}
+
 void chat_llm_set_archive_dir(const char *d) {
     if (d && *d)
         snprintf(chat_llm_archive_dir, sizeof(chat_llm_archive_dir), "%s", d);
 }
 
+static int chat_llm_open_reservations(const char *calls_path,
+                                      unsigned long long *restored_calls) {
+    char path[4352];
+    const char *configured = getenv("CHATAFL_LLM_RESERVATIONS_PATH");
+    int path_length = configured && *configured ?
+        snprintf(path, sizeof(path), "%s", configured) :
+        snprintf(path, sizeof(path), "%s.reservations.jsonl", calls_path);
+    if (path_length < 0 || path_length >= (int)sizeof(path))
+        return -1;
+    struct stat before;
+    int existed = stat(path, &before) == 0;
+    if (!existed && errno != ENOENT) return -1;
+    int fd = open(path, O_RDWR | O_APPEND | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return -1;
+    if (flock(fd, LOCK_EX | LOCK_NB)) goto failed;
+    struct stat actual;
+    if (fstat(fd, &actual) || !S_ISREG(actual.st_mode) ||
+        (existed && (actual.st_dev != before.st_dev || actual.st_ino != before.st_ino)))
+        goto failed;
+
+    int reader_fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (reader_fd < 0) goto failed;
+    FILE *reader = fdopen(reader_fd, "r");
+    if (!reader) { close(reader_fd); goto failed; }
+    char *line = NULL;
+    size_t capacity = 0;
+    ssize_t length;
+    unsigned long long calls = 0;
+    int valid = 1;
+    while ((length = getline(&line, &capacity, reader)) != -1) {
+        if (!length || line[length - 1] != '\n' || calls == ULLONG_MAX) {
+            valid = 0;
+            break;
+        }
+        json_object *row = chat_llm_parse_json(line);
+        json_object *id = NULL, *status = NULL;
+        valid = row && json_object_is_type(row, json_type_object) &&
+                json_object_object_get_ex(row, "reservation_id", &id) &&
+                json_object_is_type(id, json_type_int) &&
+                calls < (unsigned long long)LLONG_MAX &&
+                json_object_get_int64(id) == (int64_t)(calls + 1) &&
+                json_object_object_get_ex(row, "status", &status) &&
+                json_object_is_type(status, json_type_string) &&
+                !strcmp(json_object_get_string(status), "reserved-before-dispatch");
+        if (row) json_object_put(row);
+        if (!valid) break;
+        calls++;
+    }
+    if (ferror(reader)) valid = 0;
+    free(line);
+    if (fclose(reader)) valid = 0;
+    if (!valid) goto failed;
+
+    /* Cross-check completed attempts: a syntactically valid but truncated
+     * reservation file must not undercount a prior process's spending. */
+    FILE *completed = fopen(calls_path, "r");
+    if (completed) {
+        struct stat completed_stat;
+        valid = !fstat(fileno(completed), &completed_stat) && S_ISREG(completed_stat.st_mode);
+        line = NULL;
+        capacity = 0;
+        unsigned long long outbound = 0;
+        while (valid && (length = getline(&line, &capacity, completed)) != -1) {
+            json_object *row = chat_llm_parse_json(line);
+            json_object *attempted = NULL, *cumulative = NULL;
+            valid = length > 0 && line[length - 1] == '\n' && row &&
+                    json_object_is_type(row, json_type_object) &&
+                    json_object_object_get_ex(row, "outbound_attempted", &attempted) &&
+                    json_object_is_type(attempted, json_type_boolean) &&
+                    json_object_object_get_ex(row, "cum_calls", &cumulative) &&
+                    json_object_is_type(cumulative, json_type_int) &&
+                    json_object_get_int64(cumulative) >= 0 &&
+                    (unsigned long long)json_object_get_int64(cumulative) <= calls;
+            if (valid && json_object_get_boolean(attempted)) {
+                if (outbound == ULLONG_MAX) valid = 0;
+                else outbound++;
+            }
+            if (row) json_object_put(row);
+        }
+        if (ferror(completed) || outbound > calls) valid = 0;
+        free(line);
+        if (fclose(completed)) valid = 0;
+        if (!valid) goto failed;
+    } else if (errno != ENOENT) {
+        goto failed;
+    }
+    *restored_calls = calls;
+    return fd;
+failed:
+    close(fd);
+    return -1;
+}
+
 void chat_llm_set_calls_log(const char *path) {
-    if (path && *path)
-        snprintf(chat_llm_calls_path, sizeof(chat_llm_calls_path), "%s", path);
+    if (!path || !*path) return;
+    if (snprintf(chat_llm_calls_path, sizeof(chat_llm_calls_path), "%s", path) >=
+        (int)sizeof(chat_llm_calls_path)) goto failed;
+    if (llm_cap_total_calls < 0) return;
+    if (!chat_llm_budget_lock()) goto failed;
+    int unused = llm_budget->calls == 0 && chat_llm_reservations_fd < 0;
+    pthread_mutex_unlock(&llm_budget->mutex);
+    if (!unused) goto failed;
+    unsigned long long restored_calls = 0;
+    int fd = chat_llm_open_reservations(chat_llm_calls_path, &restored_calls);
+    if (fd < 0) goto failed;
+    if (!chat_llm_budget_lock()) { close(fd); goto failed; }
+    llm_budget->calls = restored_calls;
+    llm_budget->calls_seq = restored_calls;
+    chat_llm_reservations_fd = fd;
+    pthread_mutex_unlock(&llm_budget->mutex);
+    return;
+failed:
+    if (chat_llm_budget_lock()) {
+        llm_budget->ledger_failed = 1;
+        pthread_mutex_unlock(&llm_budget->mutex);
+    }
+    fprintf(stderr, "[LLM] persistent call budget unavailable; requests disabled.\n");
 }
 
 /* ── Channel context (CSV#20 component attribution & ablation) ──────
@@ -331,9 +463,19 @@ void chat_llm_apply_sampling_env(void) {
     }
     /* v3 campaign-wide caps (resolved once; enforced per call). */
     const char *cc = getenv("CHATAFL_LLM_TOTAL_CALL_CAP");
-    if (cc && *cc) {
-        long v = atol(cc);
-        if (v > 0) llm_cap_total_calls = v;
+    if (cc) {
+        char *end = NULL;
+        errno = 0;
+        long v = strtol(cc, &end, 10);
+        int digits_only = *cc != '\0';
+        for (const char *p = cc; *p; ++p)
+            if (!isdigit((unsigned char)*p)) digits_only = 0;
+        if (!digits_only || errno == ERANGE || !end || *end || v <= 0) {
+            llm_cap_total_calls = 0; /* explicit invalid cap fails closed */
+            fprintf(stderr, "[LLM] invalid CHATAFL_LLM_TOTAL_CALL_CAP; requests disabled.\n");
+        } else {
+            llm_cap_total_calls = v;
+        }
     }
     const char *tc = getenv("CHATAFL_TOKEN_CAP");
     if (tc && *tc) {
@@ -389,7 +531,10 @@ static int chat_llm_reserve_call(const char *request, const char *model,
         pthread_mutex_unlock(&llm_budget->mutex);
         return -1;
     }
-    int allowed = (llm_cap_total_calls < 0 || llm_budget->calls < (unsigned long long)llm_cap_total_calls) &&
+    int allowed = !llm_budget->quota_exhausted && !llm_budget->ledger_failed &&
+                  (llm_cap_total_calls < 0 ||
+                   (chat_llm_calls_path[0] && chat_llm_reservations_fd >= 0)) &&
+                  (llm_cap_total_calls < 0 || llm_budget->calls < (unsigned long long)llm_cap_total_calls) &&
                   (llm_cap_total_tokens < 0 || llm_budget->tokens < (unsigned long long)llm_cap_total_tokens);
     if (allowed) {
         g_llm_reservation = ++llm_budget->calls;
@@ -399,7 +544,11 @@ static int chat_llm_reserve_call(const char *request, const char *model,
         if (chat_llm_calls_path[0]) {
             char path[4352];
             snprintf(path, sizeof(path), "%s.reservations.jsonl", chat_llm_calls_path);
-            FILE *f = fopen(path, "a");
+            int append_fd = llm_cap_total_calls >= 0 ?
+                (chat_llm_reservations_fd >= 0 ? fcntl(chat_llm_reservations_fd, F_DUPFD_CLOEXEC, 0) : -1) : -1;
+            FILE *f = llm_cap_total_calls >= 0 ?
+                (append_fd >= 0 ? fdopen(append_fd, "a") : NULL) : fopen(path, "a");
+            if (!f && append_fd >= 0) close(append_fd);
             json_object *row = json_object_new_object();
             if (!f || !row) allowed = 0;
             if (f && row) {
@@ -412,13 +561,14 @@ static int chat_llm_reserve_call(const char *request, const char *model,
                 json_object_object_add(row, "endpoint", json_object_new_string(endpoint));
                 json_object_object_add(row, "request", json_object_new_string(request));
                 json_object_object_add(row, "status", json_object_new_string("reserved-before-dispatch"));
-                flock(fileno(f), LOCK_EX);
+                if (llm_cap_total_calls < 0) flock(fileno(f), LOCK_EX);
                 if (fprintf(f, "%s\n", json_object_to_json_string_ext(row, JSON_C_TO_STRING_PLAIN)) < 0 ||
                     fflush(f) || fsync(fileno(f))) allowed = 0;
-                flock(fileno(f), LOCK_UN);
+                if (llm_cap_total_calls < 0) flock(fileno(f), LOCK_UN);
             }
             if (row) json_object_put(row);
-            if (f) fclose(f);
+            if (f && fclose(f)) allowed = 0;
+            if (!allowed && llm_cap_total_calls >= 0) llm_budget->ledger_failed = 1;
         }
     }
     pthread_mutex_unlock(&llm_budget->mutex);
@@ -449,7 +599,7 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
      * previously burned thousands of gateway attempts on it (q1a512:
      * 2100+ calls in 6.5h with execs frozen). Once tripped, every
      * subsequent call short-circuits until process restart. */
-    if (llm_quota_exhausted) {
+    if (chat_llm_quota_open()) {
         fprintf(stderr, "[LLM] quota circuit breaker open; call skipped\n");
         return NULL;
     }
@@ -616,7 +766,10 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
                 /* Deterministic account-level rejection (insufficient quota,
                  * invalid key): open the circuit breaker instead of letting
                  * caller retry loops hammer the gateway. */
-                llm_quota_exhausted = 1;
+                if (chat_llm_budget_lock()) {
+                    llm_budget->quota_exhausted = 1;
+                    pthread_mutex_unlock(&llm_budget->mutex);
+                }
                 fprintf(stderr, "[LLM] HTTP 403: quota circuit breaker OPENED; "
                                 "all further LLM calls will short-circuit\n");
             }

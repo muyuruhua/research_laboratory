@@ -67,10 +67,14 @@ get_runtime_min() {
 quarantine_run() {
   local dir="$1" fname="$2" qdir="$3"
   mkdir -p "$dir/$qdir"
-  mv "$dir/$fname" "$dir/$qdir/$fname"
+  [[ ! -e "$dir/$qdir/$fname" ]] || die "quarantine destination already exists: $dir/$qdir/$fname"
   if [[ -f "$dir/.sample_status/$fname.status" ]]; then
     mkdir -p "$dir/$qdir/.sample_status"
-    mv "$dir/.sample_status/$fname.status" "$dir/$qdir/.sample_status/$fname.status"
+    [[ ! -e "$dir/$qdir/.sample_status/$fname.status" ]] || die "quarantine sidecar already exists: $fname"
+  fi
+  mv -- "$dir/$fname" "$dir/$qdir/$fname"
+  if [[ -f "$dir/.sample_status/$fname.status" ]]; then
+    mv -- "$dir/.sample_status/$fname.status" "$dir/$qdir/.sample_status/$fname.status"
   fi
 }
 
@@ -80,35 +84,26 @@ dedup_dir() {
   local dir="$1"
   local dedup_count=0
 
-  # Group files by fuzzer first
-  declare -A fuzzer_lists
-  for f in "$dir"/out-*.tar.gz; do
-    [[ -e "$f" ]] || continue
-    local fuzzer
-    fuzzer=$(get_fuzzer "$(basename "$f")")
-    fuzzer_lists[$fuzzer]="${fuzzer_lists[$fuzzer]:-} $f"
-  done
-
-  : > "$dir/.dedup_map.tsv"
-  echo -e "md5\tkept\tquarantined" > "$dir/.dedup_map.tsv"
-
-  for fuzzer in "${!fuzzer_lists[@]}"; do
-    declare -A seen_md5
-    for f in $(echo "${fuzzer_lists[$fuzzer]}" | tr ' ' '\n' | sort -V); do
-      [[ -z "$f" ]] && continue
-      local md5
-      md5=$(md5sum "$f" | awk '{print $1}')
-      if [[ -n "${seen_md5[$md5]:-}" ]]; then
-        log "  dedup: $(basename "$f") = duplicate of ${seen_md5[$md5]}"
-        quarantine_run "$dir" "$(basename "$f")" ".deduped"
-        printf '%s\t%s\t%s\n' "$md5" "${seen_md5[$md5]}" "$(basename "$f")" >> "$dir/.dedup_map.tsv"
-        dedup_count=$((dedup_count + 1))
-      else
-        seen_md5[$md5]=$(basename "$f")
-      fi
-    done
-    unset seen_md5
-  done
+  if [[ ! -f "$dir/.dedup_map.tsv" ]]; then
+    printf 'md5\tkept\tquarantined\n' > "$dir/.dedup_map.tsv"
+  fi
+  declare -A seen_md5=()
+  local f fname group md5 key
+  while IFS= read -r -d '' f; do
+    [[ -f "$f" ]] || continue
+    fname=$(basename "$f")
+    group="${fname%_*}"
+    md5=$(md5sum --zero -- "$f" | cut -b 1-32)
+    key="${group}:${md5}"
+    if [[ -n "${seen_md5[$key]:-}" ]]; then
+      log "  dedup: $fname = duplicate of ${seen_md5[$key]}"
+      quarantine_run "$dir" "$fname" ".deduped"
+      printf '%s\t%s\t%s\n' "$md5" "${seen_md5[$key]}" "$fname" >> "$dir/.dedup_map.tsv"
+      dedup_count=$((dedup_count + 1))
+    else
+      seen_md5[$key]="$fname"
+    fi
+  done < <(printf '%s\0' "$dir"/out-*.tar.gz | sort -zV)
 
   [ "$dedup_count" -gt 0 ] && log "  dedup: quarantined $dedup_count duplicate(s) into .deduped/"
   return 0
@@ -119,9 +114,6 @@ process_tarballs() {
   local dir="$1"
   local min_minutes="${2:-0}"
   log "Processing: $dir"
-
-  local rename_list="/tmp/rs_renames_$$.txt"
-  rm -f "$rename_list"
 
   # ── Step 1: Filter by runtime (quarantine, do not delete) ──
   local total_filtered=0
@@ -144,75 +136,62 @@ process_tarballs() {
   dedup_dir "$dir"
 
   # ── Step 3: Renumber per fuzzer (archives + status sidecars together) ──
-  declare -A fuzzer_files
+  declare -A group_counts=()
   local total_kept=0
-
-  for f in "$dir"/out-*.tar.gz; do
-    [[ -e "$f" ]] || continue
-    local fuzzer
-    fuzzer=$(get_fuzzer "$(basename "$f")")
-    fuzzer_files[$fuzzer]="${fuzzer_files[$fuzzer]:-} $f"
+  local tmp_dir="" f fname prefix new_name group counter i
+  local -a old_names=() new_names=()
+  while IFS= read -r -d '' f; do
+    [[ -f "$f" ]] || continue
+    fname=$(basename "$f")
+    prefix="${fname%_*}"
+    group="$prefix"
+    counter=$((${group_counts[$group]:-0} + 1))
+    group_counts[$group]=$counter
     total_kept=$((total_kept + 1))
-  done
+    new_name="${prefix}_${counter}.tar.gz"
+    if [[ "$fname" != "$new_name" ]]; then
+      [[ -n "$tmp_dir" ]] || tmp_dir=$(mktemp -d "$dir/.run_summary_renames.XXXXXX")
+      mv -- "$f" "$tmp_dir/$fname"
+      if [[ -f "$dir/.sample_status/$fname.status" ]]; then
+        mv -- "$dir/.sample_status/$fname.status" "$tmp_dir/$fname.status"
+      fi
+      old_names+=("$fname")
+      new_names+=("$new_name")
+    fi
+  done < <(printf '%s\0' "$dir"/out-*.tar.gz | sort -zV)
 
-  for fuzzer in "${!fuzzer_files[@]}"; do
-    local counter=0
-    for f in $(echo "${fuzzer_files[$fuzzer]}" | tr ' ' '\n' | sort -V); do
-      [[ -z "$f" ]] && continue
-      local fname prefix new_name tmp_name
-      fname=$(basename "$f")
-      prefix="${fname%_*}"
-      counter=$((counter + 1))
-      new_name="${prefix}_${counter}.tar.gz"
-      if [[ "$fname" != "$new_name" ]]; then
-        tmp_name="${prefix}_tmpren_${counter}.tar.gz"
-        mv "$f" "$dir/$tmp_name"
-        echo "$dir/$tmp_name $dir/$new_name" >> "$rename_list"
-        # plan the sidecar rename as well (after the two-phase archive rename)
-        echo "$fname $new_name" >> "$dir/.sidecar_renames_$$.txt"
+  if [[ -n "$tmp_dir" ]]; then
+    for i in "${!old_names[@]}"; do
+      fname="${old_names[$i]}"
+      new_name="${new_names[$i]}"
+      [[ ! -e "$dir/$new_name" ]] || die "rename destination already exists: $dir/$new_name"
+      mv -- "$tmp_dir/$fname" "$dir/$new_name"
+      if [[ -f "$tmp_dir/$fname.status" ]]; then
+        [[ ! -e "$dir/.sample_status/$new_name.status" ]] || die "sidecar destination already exists: $new_name"
+        sed -e "s|^archive_name=.*|archive_name=${new_name}|" \
+          "$tmp_dir/$fname.status" > "$dir/.sample_status/$new_name.status"
+        rm -f -- "$tmp_dir/$fname.status"
+      else
+        warn "  no status sidecar for $fname (renamed to $new_name)"
       fi
     done
-    log "  $fuzzer: $counter runs"
+  fi
+  for group in "${!group_counts[@]}"; do
+    log "  $(get_fuzzer "${group}_${group_counts[$group]}.tar.gz"): ${group_counts[$group]} runs"
   done
 
-  # Two-phase rename to avoid collisions
-  if [[ -s "$rename_list" ]]; then
-    while read -r tmp final; do
-      [[ -z "$tmp" ]] && continue
-      mv "$tmp" "$final" 2>/dev/null || warn "rename failed: $tmp"
-    done < "$rename_list"
-  fi
-  rm -f "$rename_list"
-
-  # Rename .sample_status sidecars to match the new archive names, rewriting
-  # their archive_name= line so run_summary.py keeps finding them.
-  if [[ -s "$dir/.sidecar_renames_$$.txt" ]]; then
-    while read -r old new; do
-      [[ -z "$old" ]] && continue
-      if [[ -f "$dir/.sample_status/$old.status" ]]; then
-        sed -e "s|^archive_name=.*|archive_name=${new}|" \
-            "$dir/.sample_status/$old.status" > "$dir/.sample_status/$new.status"
-        rm -f "$dir/.sample_status/$old.status"
-      else
-        warn "  no status sidecar for $old (renamed to $new)"
-      fi
-    done < "$dir/.sidecar_renames_$$.txt"
-    rm -f "$dir/.sidecar_renames_$$.txt"
-  fi
-
-  # Rewrite .result_manifest.tsv: drop rows whose archive no longer survives
-  # in this directory (quarantined archives keep their own sidecars/ledgers).
+  # Keep surviving manifest rows and update archive names and run numbers.
   if [[ -f "$dir/.result_manifest.tsv" ]]; then
-    python3 - "$dir/.result_manifest.tsv" "$dir" <<'PY'
+    printf '%s\0' "${old_names[@]}" > "$dir/.run_summary_map_$$.bin"
+    printf '%s\0' "${new_names[@]}" >> "$dir/.run_summary_map_$$.bin"
+    python3 - "$dir/.result_manifest.tsv" "$dir" "$dir/.run_summary_map_$$.bin" "${#old_names[@]}" <<'PY'
 import csv, os, re, sys, tempfile
-tsv, dirp = sys.argv[1], sys.argv[2]
-# build rename map from current sidecar names? No: from archives themselves is
-# impossible post-hoc; instead use run_summary_excluded? Simplest robust source
-# of truth: pair archives with manifest rows via original order is unreliable,
-# so we rewrite only rows whose archive_name no longer exists and whose
-# expected rename can be recovered from the archives present now: skip such
-# rewriting if ambiguous, and log it.
-rows = list(csv.reader(open(tsv, newline=""), delimiter="\t"))
+tsv, dirp, map_path, count = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+names = open(map_path, "rb").read().split(b"\0")
+names = [name.decode() for name in names if name]
+renamed = dict(zip(names[:count], names[count:]))
+with open(tsv, newline="") as stream:
+    rows = list(csv.reader(stream, delimiter="\t"))
 if not rows:
     sys.exit(0)
 header, body = rows[0], rows[1:]
@@ -224,18 +203,30 @@ run_i = next((i for i, h in enumerate(header) if h.strip() == "run"), None)
 present = {f for f in os.listdir(dirp) if f.endswith(".tar.gz")}
 out, dropped = [], 0
 for row in body:
-    if arch_i < len(row) and row[arch_i] not in present:
+    if arch_i >= len(row):
+        dropped += 1
+        continue
+    row[arch_i] = renamed.get(row[arch_i], row[arch_i])
+    if row[arch_i] not in present:
         dropped += 1
         continue  # row refers to a quarantined/removed archive; ledger keeps it
+    if run_i is not None and run_i < len(row):
+        match = re.search(r"_(\d+)\.tar\.gz$", row[arch_i])
+        if match:
+            row[run_i] = str(int(match.group(1)))
     out.append(row)
-with open(tsv, "w", newline="") as f:
+fd, temp_path = tempfile.mkstemp(prefix=".result_manifest.", dir=dirp)
+with os.fdopen(fd, "w", newline="") as f:
     w = csv.writer(f, delimiter="\t")
     w.writerow(header)
     w.writerows(out)
+os.replace(temp_path, tsv)
 if dropped:
     sys.stderr.write(f"[run_summary] manifest: dropped {dropped} row(s) without surviving archive (kept in sidecar ledgers)\n")
 PY
+    rm -f -- "$dir/.run_summary_map_$$.bin"
   fi
+  [[ -z "$tmp_dir" ]] || rmdir -- "$tmp_dir"
 
   log "  result: kept=$total_kept filtered=$total_filtered (in .excluded/)"
 }
@@ -256,6 +247,16 @@ process_dir() {
   local dir="$1"
   local summary_py="$2"
   local min_minutes="${3:-0}"
+  local status_file
+  for status_file in "$dir"/.sample_status/*.status; do
+    [[ -f "$status_file" ]] || continue
+    if grep -qx 'status=awaiting_replay' "$status_file"; then
+      log "Legacy snapshot pending replay in $dir; refreshing summary without changing archives"
+      [[ -f "$dir/.dedup_map.tsv" ]] || printf 'md5\tkept\tquarantined\n' > "$dir/.dedup_map.tsv"
+      generate_summary "$dir" "$summary_py"
+      return
+    fi
+  done
   process_tarballs "$dir" "$min_minutes"
   generate_summary "$dir" "$summary_py"
 }

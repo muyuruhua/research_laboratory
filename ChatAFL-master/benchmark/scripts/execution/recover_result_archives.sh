@@ -264,6 +264,13 @@ awk -F'\t' 'NR>1 && NF>=7 { print $1"|"$2"|"$3"|"$4"|"$5"|"$6"|"$7 }' "$MANIFEST
 while IFS='|' read -r run_index container_id container_name image_name fuzzer_name outdir archive_name; do
   [[ -n "$archive_name" ]] || continue
 
+  status_file="${RESULTS_DIR}/.sample_status/${archive_name}.status"
+  sample_status="$(awk -F'=' '$1 == "status" { print substr($0, index($0, "=") + 1); exit }' "$status_file" 2>/dev/null || true)"
+  if [[ "$sample_status" == "awaiting_replay" ]]; then
+    echo "[recover] preserving legacy snapshot: ${archive_name}"
+    continue
+  fi
+
   # Treat '-' placeholder as empty
   [[ "$container_name" == "-" ]] && container_name=""
 

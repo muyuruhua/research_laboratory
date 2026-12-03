@@ -87,7 +87,8 @@ keys = ('CHATAFL_CAMPAIGN_CALL_BUDGET', 'CHATAFL_CAMPAIGN_STOP_MODE',
         'CHATAFL_CAMPAIGN_DURATION_SEC', 'CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC',
         'CHATAFL_ABLATION_THRESHOLD',
         'CHATAFL_Q1_DIRECT_SERVICE', 'CHATAFL_Q1_NO_REFLOW',
-        'CHATAFL_Q1_REFLOW', 'CHATAFL_CODE_RETAIN', 'CHATAFL_NO_LLM', 'TIMESTAMP')
+        'CHATAFL_Q1_REFLOW', 'CHATAFL_CODE_RETAIN', 'CHATAFL_NO_LLM',
+        'CHATAFL_LLM_TOTAL_CALL_CAP', 'TIMESTAMP')
 with open(os.environ['TEST_CHILDREN'], 'a') as output:
     output.write(json.dumps({'argv': sys.argv[1:],
         'environment': {key: os.environ.get(key) for key in keys}}) + '\\n')
@@ -196,6 +197,62 @@ sys.exit(%d)
         result = self.launch(["bftpd", "3", "1440", "-g", "q1c512,q1b512"])
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assert_offline_no_effects()
+
+    def test_live_daap_llm_cap_is_checked_before_paid_preflight(self):
+        for arm in ("q1a512", "q1b512", "q1c512", "q1d512", "wrapgate512"):
+            for cap in (None, "", "0", "bad"):
+                with self.subTest(arm=arm, cap=cap):
+                    environment = {"KEY": "offline-test-placeholder",
+                                   "Q1_COMMON_CALL_BUDGET": "71000"}
+                    if cap is not None:
+                        environment["CHATAFL_LLM_TOTAL_CALL_CAP"] = cap
+                    result = self.launch(["forked-daapd", "1", "1", "-g", arm],
+                                         environment, dry_run=False)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn("CHATAFL_LLM_TOTAL_CALL_CAP", result.stderr)
+                    self.assertFalse(self.children.exists())
+                    self.assertNotIn("check_llm.sh", [effect["command"]
+                                     for effect in self.recorded_effects()])
+
+    def test_live_daap_nollm_skips_gateway_preflight(self):
+        result = self.launch(["forked-daapd", "1", "1", "-g", "nollm512"],
+                             {"KEY": "offline-test-placeholder"}, dry_run=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("check_llm.sh", [effect["command"]
+                         for effect in self.recorded_effects()])
+        self.assertEqual(self.recorded_children()[0]["environment"]["CHATAFL_NO_LLM"], "1")
+
+    def test_mixed_daap_batch_needs_cap_for_llm_arm(self):
+        result = self.launch(["forked-daapd", "1", "1", "-g", "nollm512,wrapgate512"],
+                             {"KEY": "offline-test-placeholder"}, dry_run=False)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("CHATAFL_LLM_TOTAL_CALL_CAP", result.stderr)
+        self.assertFalse(self.children.exists())
+        self.assertNotIn("check_llm.sh", [effect["command"]
+                         for effect in self.recorded_effects()])
+
+    def test_live_daap_q1_valid_llm_cap_reaches_child(self):
+        result = self.launch(["forked-daapd", "1", "1", "-g", "q1a512"],
+                             {"KEY": "offline-test-placeholder",
+                              "Q1_COMMON_CALL_BUDGET": "71000",
+                              "CHATAFL_LLM_TOTAL_CALL_CAP": "100"},
+                             dry_run=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("check_llm.sh", [effect["command"]
+                      for effect in self.recorded_effects()])
+        self.assertEqual(self.recorded_children()[0]["environment"]
+                         ["CHATAFL_LLM_TOTAL_CALL_CAP"], "100")
+
+    def test_live_daap_rejects_skipped_rebuild_before_paid_preflight(self):
+        result = self.launch(["forked-daapd", "1", "1", "-g", "q1a512"],
+                             {"KEY": "offline-test-placeholder",
+                              "CHATAFL_LLM_TOTAL_CALL_CAP": "100",
+                              "SKIP_LOOPFUZZ_REBUILD": "1"}, dry_run=False)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("SKIP_LOOPFUZZ_REBUILD=1", result.stderr)
+        self.assertFalse(self.children.exists())
+        self.assertNotIn("check_llm.sh", [effect["command"]
+                         for effect in self.recorded_effects()])
 
     def test_explicit_zero_is_wallclock_only(self):
         self.assert_dry_wallclock(self.launch(

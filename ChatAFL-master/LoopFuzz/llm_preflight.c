@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "chat-llm.h"
 
@@ -13,7 +14,31 @@ int main(void)
         return EXIT_SUCCESS;
     }
 
+    const char *parent = getenv("CHATAFL_LLM_PREFLIGHT_DIR");
+    if (!parent || !*parent) parent = getenv("TMPDIR");
+    if (!parent || !*parent) parent = "/tmp";
+    char directory[4096], calls_path[4096], reservations_path[4352];
+    int length = snprintf(directory, sizeof(directory), "%s/llm-preflight.XXXXXX", parent);
+    if (length < 0 || length >= (int)sizeof(directory) || !mkdtemp(directory)) {
+        fputs("[LLM preflight] cannot create isolated call ledger\n", stderr);
+        return EXIT_FAILURE;
+    }
+    length = snprintf(calls_path, sizeof(calls_path), "%s/llm-calls.jsonl", directory);
+    if (length < 0 || length >= (int)sizeof(calls_path) ||
+        (length = snprintf(reservations_path, sizeof(reservations_path),
+                           "%s.reservations.jsonl", calls_path)) < 0 ||
+        length >= (int)sizeof(reservations_path)) {
+        rmdir(directory);
+        fputs("[LLM preflight] isolated call ledger path is too long\n", stderr);
+        return EXIT_FAILURE;
+    }
+    /* A caller's campaign ledger must never be used by this separate probe. */
+    if (unsetenv("CHATAFL_LLM_RESERVATIONS_PATH")) {
+        rmdir(directory);
+        return EXIT_FAILURE;
+    }
     chat_llm_global_init();
+    chat_llm_set_calls_log(calls_path);
     const char *key = getenv("KEY");
     const char *endpoint = getenv("CHATAFL_LLM_BASE");
     if (!endpoint || !*endpoint)
@@ -29,5 +54,8 @@ int main(void)
     puts(answer ? "[LLM preflight] PASS" : "[LLM preflight] FAIL");
     free(answer);
     chat_llm_global_cleanup();
+    unlink(calls_path);
+    unlink(reservations_path);
+    rmdir(directory);
     return result;
 }

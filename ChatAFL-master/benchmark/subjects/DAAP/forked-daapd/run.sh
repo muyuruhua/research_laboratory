@@ -65,6 +65,107 @@ validate_loopfuzz_terminal() {
   }
 }
 
+loopfuzz_retry_delay() {
+  local status="$1" restarts="$2"
+  case "$status" in
+    0|137|143) return 1 ;;
+    70)
+      echo "[ERROR] LoopFuzz scheduler integrity failed (exit 70); stopping without retry" >&2
+      return 1
+      ;;
+  esac
+  if [ "$restarts" -ge 3 ]; then
+    echo "[ERROR] LoopFuzz exited ${status}; retry limit (3) reached" >&2
+    return 1
+  fi
+  LOOPFUZZ_RETRY_DELAY=$((2 << restarts))
+  echo "[WARN] LoopFuzz exited ${status}; retry $((restarts + 1))/3 in ${LOOPFUZZ_RETRY_DELAY}s" >&2
+  return 0
+}
+
+loopfuzz_has_resume_seed() {
+  local source="$1/queue" seed
+  # AFL prefers a non-empty _resume over queue when rename(queue, _resume) fails.
+  if [ -d "$1/_resume" ] && [ ! -L "$1/_resume" ] &&
+     [ -n "$(find "$1/_resume" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+    source="$1/_resume"
+  fi
+  for seed in "$source"/id:*; do
+    [ -f "$seed" ] && [ -s "$seed" ] && [ ! -L "$seed" ] && return 0
+  done
+  return 1
+}
+
+loopfuzz_seed_dir_has_file() {
+  local seed
+  for seed in "$1"/id:*; do
+    [ -f "$seed" ] && [ -s "$seed" ] && [ ! -L "$seed" ] && return 0
+  done
+  return 1
+}
+
+loopfuzz_prepare_retry() {
+  local output_dir="$1" backup_dir
+  if { [ -e "$output_dir/_resume" ] || [ -L "$output_dir/_resume" ]; } &&
+     { [ -L "$output_dir/_resume" ] || [ ! -d "$output_dir/_resume" ] ||
+       ! loopfuzz_seed_dir_has_file "$output_dir/_resume"; } &&
+     loopfuzz_seed_dir_has_file "$output_dir/queue"; then
+    backup_dir="$(mktemp -d "${output_dir}.stale-resume.XXXXXX")" || return 1
+    if ! mv -- "$output_dir/_resume" "$backup_dir/_resume"; then
+      rmdir "$backup_dir" 2>/dev/null || true
+      return 1
+    fi
+    echo "[WARN] preserved seedless _resume at $backup_dir; resuming queue" >&2
+  fi
+  if loopfuzz_has_resume_seed "$output_dir"; then
+    LOOPFUZZ_SEED_ARG="-i-"
+    return 0
+  fi
+  if [ -e "$output_dir" ] || [ -L "$output_dir" ]; then
+    backup_dir="$(mktemp -d "${output_dir}.unresumable.XXXXXX")" || return 1
+    if ! mv -- "$output_dir" "$backup_dir/output"; then
+      rmdir "$backup_dir" 2>/dev/null || true
+      return 1
+    fi
+    echo "[WARN] preserved seedless output at $backup_dir; restarting from inputs" >&2
+  fi
+  LOOPFUZZ_SEED_ARG="-i ${INPUTS}"
+}
+
+loopfuzz_attach_retry_backups() {
+  local output_dir="$1" backup archive_dir="${1}/retry_backups"
+  for backup in "${output_dir}".stale-resume.* "${output_dir}".unresumable.*; do
+    [ -e "$backup" ] || [ -L "$backup" ] || continue
+    if [ ! -d "$backup" ] || [ -L "$backup" ] ||
+       [ -n "$(find "$backup" -type l -print -quit)" ]; then
+      echo "[ERROR] retry backup cannot be archived safely: $backup" >&2
+      return 1
+    fi
+    if [ ! -d "$output_dir" ] || [ -L "$output_dir" ] || [ -L "$archive_dir" ]; then
+      echo "[ERROR] invalid retry archive destination: $archive_dir" >&2
+      return 1
+    fi
+    mkdir -p "$archive_dir" || return 1
+    [ ! -e "$archive_dir/${backup##*/}" ] || return 1
+    mv -T -- "$backup" "$archive_dir/${backup##*/}" || return 1
+  done
+}
+
+validate_loopfuzz_llm_cap() {
+  [ "$FUZZER" = "loopfuzz" ] || return 0
+  if [ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" != x ]; then
+    if [ "${CHATAFL_MOCK_LLM:-0}" = 1 ] || [ "${CHATAFL_NO_LLM:-0}" = 1 ]; then
+      return 0
+    fi
+    echo "[ERROR] live DAAP LoopFuzz requires CHATAFL_LLM_TOTAL_CALL_CAP" >&2
+    return 2
+  fi
+  [[ "$CHATAFL_LLM_TOTAL_CALL_CAP" =~ ^[1-9][0-9]*$ ]] || {
+    echo "[ERROR] CHATAFL_LLM_TOTAL_CALL_CAP must be a positive integer" >&2
+    return 2
+  }
+}
+
 FUZZER_DIR="$FUZZER"
 if [ "$FUZZER" = "loopfuzz" ]; then
   FUZZER_DIR="loopfuzz"
@@ -115,6 +216,11 @@ if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" 
   if [ "$FUZZER" = "loopfuzz" ]; then
     RESET_ARGS=(-c "bash /tmp/coverage-v4-src/fuzz_runtime/forked-daapd.sh")
     [ -f /tmp/coverage-v4-src/fuzz_runtime/forked-daapd.sh ] || { echo "missing live reset script" >&2; exit 2; }
+    validate_loopfuzz_llm_cap || exit $?
+    if [ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" = x ]; then
+      # An empty-queue restart deletes OUTDIR; keep spent calls beside it.
+      export CHATAFL_LLM_RESERVATIONS_PATH="${WORKDIR}/${OUTDIR}.llm-reservations.jsonl"
+    fi
   fi
 
   # StateAFL on forked-daapd still hits an upstream AFLNet-lineage list-
@@ -146,29 +252,54 @@ if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" 
     # every seed to timeouts even with the fuzz_runtime pre-warm + pristine-db
     # restore (probabilistic race, 2026-11-24 batches: 2/36 and 11/36
     # containers); afl-fuzz then aborts with "All test cases time out". Retry
-    # in place until the wallclock budget is spent — the pristine library DB
-    # and -i- resume keep state, only the lost startup time is paid.
+    # a few times, preserving the queue via -i-. Persistent resume failures
+    # must not restart grammar discovery and spend LLM quota all campaign.
     END_AT=$(( $(date +%s) + TIMEOUT ))
     FIRST=1
     STATUS=0
+    RESTARTS=0
     while [ "$(date +%s)" -lt "$END_AT" ]; do
       REMAIN=$(( END_AT - $(date +%s) ))
+      if [ "$FIRST" != "1" ] && [ -n "${CHATAFL_LLM_RESERVATIONS_PATH:-}" ] &&
+         [ ! -f "$CHATAFL_LLM_RESERVATIONS_PATH" ]; then
+        echo "[ERROR] persistent LLM reservation ledger missing on retry; stopping" >&2
+        STATUS=2
+        break
+      fi
       if [ "$FIRST" = "1" ]; then
         SEED_ARG="-i ${INPUTS}"; FIRST=0
-      elif [ -n "$(ls -A ${WORKDIR}/${OUTDIR}/queue 2>/dev/null)" ]; then
+      elif [ "$FUZZER" = "loopfuzz" ]; then
+        if ! loopfuzz_prepare_retry "${WORKDIR}/${OUTDIR}"; then
+          echo "[ERROR] could not preserve LoopFuzz output for retry" >&2
+          STATUS=2
+          break
+        fi
+        SEED_ARG="$LOOPFUZZ_SEED_ARG"
+      elif [ "$FUZZER" != "loopfuzz" ] && [ -n "$(ls -A ${WORKDIR}/${OUTDIR}/queue 2>/dev/null)" ]; then
         SEED_ARG="-i-"
       else
-        # aborted before any queue entry: clean slate so -i is accepted again
+        # Other fuzzers retain the original restart behavior.
         rm -rf "${WORKDIR}/${OUTDIR}"
         SEED_ARG="-i ${INPUTS}"
       fi
       timeout -k 360s --preserve-status $REMAIN /home/ubuntu/${FUZZER_DIR}/afl-fuzz -d ${SEED_ARG} -o $OUTDIR -N tcp://127.0.0.1/3689 $OPTIONS "${RESET_ARGS[@]}" ${WORKDIR}/${TARGET_DIR}/src/forked-daapd -d 0 -c ${WORKDIR}/forked-daapd.conf -f
       STATUS=$?
       [ "$STATUS" = "0" ] && break
-      # 143/137 = our own timeout SIGTERM/SIGKILL at budget expiry: stop
-      [ "$STATUS" = "143" ] || [ "$STATUS" = "137" ] && break
+      if [ "$FUZZER" = "loopfuzz" ]; then
+        # 70 is a scheduler integrity failure; other errors get at most
+        # three retries. Leave other fuzzer arms' restart policy intact.
+        if ! loopfuzz_retry_delay "$STATUS" "$RESTARTS" || [ "${STOP_ON_ERR:-0}" = "1" ]; then
+          break
+        fi
+        RESTARTS=$((RESTARTS + 1))
+        RETRY_DELAY=$LOOPFUZZ_RETRY_DELAY
+      else
+        # 143/137 are budget timeout signals for the original restart loop.
+        [ "$STATUS" = "143" ] || [ "$STATUS" = "137" ] && break
+        RETRY_DELAY=2
+      fi
       pkill -x forked-daapd 2>/dev/null
-      sleep 2
+      sleep "$RETRY_DELAY"
     done
   fi
 
@@ -212,6 +343,17 @@ if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" 
   #Step-3. Save the result to the ${WORKDIR} folder
   #Tar all results to a file
   if cd "$WORKDIR"; then
+    if [ "$FUZZER" = "loopfuzz" ]; then
+      loopfuzz_attach_retry_backups "${WORKDIR}/${OUTDIR}" || {
+        echo "[ERROR] retry backups were not archived; retaining container" >&2
+        exit 2
+      }
+    fi
+    if [ -n "${CHATAFL_LLM_RESERVATIONS_PATH:-}" ]; then
+      cp -f -- "$CHATAFL_LLM_RESERVATIONS_PATH" \
+        "${WORKDIR}/${OUTDIR}/llm-calls.jsonl.reservations.jsonl"
+      record_postprocess_failure "LLM reservation archive" "$?"
+    fi
     tar -zcvf "${WORKDIR}/${OUTDIR}.tar.gz" "$OUTDIR"
     TAR_STATUS=$?
   else

@@ -948,6 +948,7 @@ static u32 candidate_messages_sent = 0;
 static u32 *candidate_response_ends = NULL;
 static u32 response_greeting_bytes = 0, candidate_greeting_bytes = 0;
 static u8 response_single_connection = 0, candidate_single_connection = 0;
+static u32 single_connection_messages_completed = 0;
 static u64 candidate_execution_id = 0, candidate_invocation_id = 0;
 static u64 response_invocation_id = 0;
 static u32 candidate_response_start = 0, candidate_response_end = 0;
@@ -4918,55 +4919,202 @@ char *protocol_name;
 u32 reward_random;
 u32 reward_grammar;
 
+#define GRAMMAR_CACHE_MAX_BYTES (16U * 1024U * 1024U)
+
+static void grammar_cache_write_atomic(const char *path, const char *data) {
+  u8 *tmp = alloc_printf("%s.XXXXXX", path);
+  int fd = mkstemp((char *)tmp);
+  if (fd < 0) PFATAL("Unable to create grammar cache '%s'", tmp);
+  size_t len = strlen(data), offset = 0;
+  while (offset < len) {
+    ssize_t n = write(fd, data + offset, len - offset);
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0) PFATAL("Unable to write grammar cache '%s'", tmp);
+    offset += (size_t)n;
+  }
+  int sync_status = fsync(fd);
+  int close_status = close(fd);
+  if (sync_status || close_status) PFATAL("Unable to sync grammar cache '%s'", tmp);
+  if (rename((char *)tmp, path)) PFATAL("Unable to commit grammar cache '%s'", path);
+  u8 *dir = alloc_printf("%s/protocol-grammars", out_dir);
+  int dir_fd = open((char *)dir, O_RDONLY | O_DIRECTORY);
+  if (dir_fd < 0 || fsync(dir_fd)) PFATAL("Unable to sync grammar cache directory '%s'", dir);
+  close(dir_fd);
+  ck_free(dir);
+  ck_free(tmp);
+}
+
+static char *grammar_cache_read_file(const char *path, size_t max_bytes) {
+  int fd = open(path, O_RDONLY | O_NOFOLLOW);
+  if (fd < 0) return NULL;
+  struct stat st;
+  if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 ||
+      (u64)st.st_size > max_bytes) {
+    close(fd);
+    return NULL;
+  }
+  size_t size = (size_t)st.st_size, offset = 0;
+  char *buf = ck_alloc(size + 1);
+  while (offset < size) {
+    ssize_t n = read(fd, buf + offset, size - offset);
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0) break;
+    offset += (size_t)n;
+  }
+  close(fd);
+  if (offset != size || memchr(buf, '\0', size)) {
+    ck_free(buf);
+    return NULL;
+  }
+  buf[size] = '\0';
+  return buf;
+}
+
+static void grammar_cache_commit(const char *prompt, char *const rounds[]) {
+  sha256_byte digest[32];
+  char hex[65];
+  sha256_buf(prompt, strlen(prompt), digest);
+  sha256_hex(digest, hex);
+  struct json_object *manifest = json_object_new_object();
+  struct json_object *outputs = json_object_new_array();
+  json_object_object_add(manifest, "version", json_object_new_int(1));
+  json_object_object_add(manifest, "protocol", json_object_new_string(protocol_name));
+  json_object_object_add(manifest, "prompt_sha256", json_object_new_string(hex));
+  for (int i = 0; i < TEMPLATE_CONSISTENCY_COUNT; i++) {
+    if (rounds[i]) {
+      sha256_buf(rounds[i], strlen(rounds[i]), digest);
+      sha256_hex(digest, hex);
+      json_object_array_add(outputs, json_object_new_string(hex));
+    } else {
+      json_object_array_add(outputs, NULL);
+    }
+  }
+  json_object_object_add(manifest, "rounds", outputs);
+  u8 *path = alloc_printf("%s/protocol-grammars/cache-manifest.json", out_dir);
+  grammar_cache_write_atomic((char *)path,
+      json_object_to_json_string_ext(manifest, JSON_C_TO_STRING_PLAIN));
+  ck_free(path);
+  json_object_put(manifest);
+}
+
+static u8 grammar_cache_load(const char *prompt, char *rounds[]) {
+  u8 valid = 0;
+  u8 *path = alloc_printf("%s/protocol-grammars/cache-manifest.json", out_dir);
+  char *data = grammar_cache_read_file((char *)path, 65536);
+  ck_free(path);
+  if (!data) return 0;
+  struct json_tokener *tok = json_tokener_new();
+  struct json_object *manifest = json_tokener_parse_ex(tok, data, strlen(data));
+  size_t data_len = strlen(data);
+  if (json_tokener_get_error(tok) != json_tokener_success ||
+      (size_t)tok->char_offset != data_len ||
+      !manifest || !json_object_is_type(manifest, json_type_object)) goto done;
+  struct json_object *version, *protocol, *prompt_hash, *outputs;
+  if (!json_object_object_get_ex(manifest, "version", &version) ||
+      !json_object_is_type(version, json_type_int) || json_object_get_int(version) != 1 ||
+      !json_object_object_get_ex(manifest, "protocol", &protocol) ||
+      !json_object_is_type(protocol, json_type_string) ||
+      strcmp(json_object_get_string(protocol), protocol_name) ||
+      !json_object_object_get_ex(manifest, "prompt_sha256", &prompt_hash) ||
+      !json_object_is_type(prompt_hash, json_type_string) ||
+      !json_object_object_get_ex(manifest, "rounds", &outputs) ||
+      !json_object_is_type(outputs, json_type_array) ||
+      json_object_array_length(outputs) != TEMPLATE_CONSISTENCY_COUNT) goto done;
+  sha256_byte digest[32];
+  char hex[65];
+  sha256_buf(prompt, strlen(prompt), digest);
+  sha256_hex(digest, hex);
+  if (strcmp(json_object_get_string(prompt_hash), hex)) goto done;
+  for (int i = 0; i < TEMPLATE_CONSISTENCY_COUNT; i++) {
+    struct json_object *expected = json_object_array_get_idx(outputs, i);
+    path = alloc_printf("%s/protocol-grammars/llm-grammar-output-%d", out_dir, i);
+    if (!expected || json_object_is_type(expected, json_type_null)) {
+      struct stat st;
+      int absent = lstat((char *)path, &st) < 0 && errno == ENOENT;
+      ck_free(path);
+      if (!absent) goto done;
+      continue;
+    }
+    if (!json_object_is_type(expected, json_type_string) ||
+        json_object_get_string_len(expected) != 64) {
+      ck_free(path);
+      goto done;
+    }
+    rounds[i] = grammar_cache_read_file((char *)path, GRAMMAR_CACHE_MAX_BYTES);
+    ck_free(path);
+    if (!rounds[i]) goto done;
+    sha256_buf(rounds[i], strlen(rounds[i]), digest);
+    sha256_hex(digest, hex);
+    if (strcmp(json_object_get_string(expected), hex)) goto done;
+  }
+  valid = 1;
+done:
+  if (!valid) {
+    for (int i = 0; i < TEMPLATE_CONSISTENCY_COUNT; i++) {
+      ck_free(rounds[i]);
+      rounds[i] = NULL;
+    }
+  }
+  if (manifest) json_object_put(manifest);
+  json_tokener_free(tok);
+  ck_free(data);
+  return valid;
+}
+
 void setup_llm_grammars()
 {
     /* CSV#20 channel scope: protocol-template discovery is grammar-channel. */
     chat_llm_set_channel("grammar");
 
-  ACTF("Getting grammars from LLM...");
+  if (in_place_resume) ACTF("Restoring committed LLM grammars...");
+  else ACTF("Getting grammars from LLM...");
 
   khash_t(consistency_table) *const_table = kh_init(consistency_table);
   char *first_question;
   char *templates_prompt = construct_prompt_for_templates(protocol_name, &first_question);
+  char *rounds[TEMPLATE_CONSISTENCY_COUNT] = {0};
+  if (in_place_resume && !grammar_cache_load(templates_prompt, rounds))
+    FATAL("In-place resume grammar cache is missing or corrupt; preserve the output and start a new campaign");
 
+  int rounds_processed = 0;
   for (int iter = 0; iter < TEMPLATE_CONSISTENCY_COUNT; iter++)
   {
-    if (campaign_deadline_reached()) break;
+    if (!in_place_resume && campaign_deadline_reached()) break;
+    rounds_processed++;
     /* Each grammar round is startup liveness (LLM attempts also slide the
      * window from chat-llm.c, but rounds that finish parsing offline work
      * count too). */
     campaign_startup_progress();
     klist_t(gram) *grammar_list = kl_init(gram);
 
-    char *templates_answer = chat_with_llm(templates_prompt, LLM_DEFAULT_MODEL, GRAMMAR_RETRIES, 0.5);
-    llm_total_prompt_tokens += llm_last_prompt_tokens;
-    llm_total_completion_tokens += llm_last_completion_tokens;
-    if (templates_answer != NULL) llm_total_calls++;
-    if (templates_answer == NULL || campaign_deadline_reached())
-      goto free_templates_answer;
-
-    // printf("## Answer from LLM:\n %s\n", templates_answer);
-    char *remaining_prompt = construct_prompt_for_remaining_templates(protocol_name, first_question, templates_answer);
-    // printf("remaining prompt is:\n %s\n", remaining_prompt);
-    char *remaining_templates = chat_with_llm(remaining_prompt, LLM_DEFAULT_MODEL, GRAMMAR_RETRIES, 0.5);
-    llm_total_prompt_tokens += llm_last_prompt_tokens;
-    llm_total_completion_tokens += llm_last_completion_tokens;
-    if (remaining_templates != NULL) llm_total_calls++;
-    if (remaining_templates == NULL)
-      goto free_remaining;
-
-    // printf("## Remaining templates:\n %s\n", remaining_templates);
-
-    char *combined_templates = NULL;
-    asprintf(&combined_templates, "%s\n%s", templates_answer, remaining_templates);
-
-    char *grammar_output_path = alloc_printf("%s/protocol-grammars/llm-grammar-output-%d", out_dir, iter);
-    int grammar_output_fd = open(grammar_output_path, O_WRONLY | O_CREAT, 0600);
-
-    ck_write(grammar_output_fd, combined_templates, strlen(combined_templates), grammar_output_path);
-
-    close(grammar_output_fd);
-    ck_free(grammar_output_path);
+    char *combined_templates = rounds[iter];
+    if (!in_place_resume) {
+      char *templates_answer = chat_with_llm(templates_prompt, LLM_DEFAULT_MODEL, GRAMMAR_RETRIES, 0.5);
+      llm_total_prompt_tokens += llm_last_prompt_tokens;
+      llm_total_completion_tokens += llm_last_completion_tokens;
+      if (templates_answer != NULL) llm_total_calls++;
+      if (templates_answer != NULL && !campaign_deadline_reached()) {
+        char *remaining_prompt = construct_prompt_for_remaining_templates(protocol_name, first_question, templates_answer);
+        char *remaining_templates = chat_with_llm(remaining_prompt, LLM_DEFAULT_MODEL, GRAMMAR_RETRIES, 0.5);
+        llm_total_prompt_tokens += llm_last_prompt_tokens;
+        llm_total_completion_tokens += llm_last_completion_tokens;
+        if (remaining_templates != NULL) llm_total_calls++;
+        if (remaining_templates != NULL) {
+          asprintf(&combined_templates, "%s\n%s", templates_answer, remaining_templates);
+          rounds[iter] = combined_templates;
+          u8 *grammar_output_path = alloc_printf("%s/protocol-grammars/llm-grammar-output-%d", out_dir, iter);
+          grammar_cache_write_atomic((char *)grammar_output_path, combined_templates);
+          ck_free(grammar_output_path);
+        }
+        free(remaining_templates);
+        free(remaining_prompt);
+      }
+      free(templates_answer);
+    }
+    if (!combined_templates) {
+      kl_destroy_gram(grammar_list);
+      continue;
+    }
 
     extract_message_grammars(combined_templates, grammar_list);
 
@@ -5015,16 +5163,11 @@ void setup_llm_grammars()
       }
     }
     kl_destroy_gram(grammar_list);
-
-    free(combined_templates);
-    free(remaining_templates);
-
-  free_remaining:
-    free(remaining_prompt);
-
-  free_templates_answer:
-    free(templates_answer);
   }
+  if (!in_place_resume && rounds_processed == TEMPLATE_CONSISTENCY_COUNT &&
+      !campaign_deadline_reached())
+    grammar_cache_commit(templates_prompt, rounds);
+  for (int i = 0; i < TEMPLATE_CONSISTENCY_COUNT; i++) free(rounds[i]);
 
   int pattern_index = 0;
   for (khiter_t con_t_iter = kh_begin(const_table); con_t_iter != kh_end(const_table); ++con_t_iter)
@@ -5040,7 +5183,7 @@ void setup_llm_grammars()
 
       char *pattern_path = alloc_printf("%s/protocol-grammars/pattern-%d", out_dir, pattern_index);
       pattern_index++;
-      int pattern_fd = open(pattern_path, O_WRONLY | O_CREAT, 0600);
+      int pattern_fd = open(pattern_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
 
       char *message_type = extract_message_pattern(header_str, field_table, patterns, pattern_fd, pattern_path);
       if (message_type != NULL)
@@ -5597,6 +5740,28 @@ static u32 scheduler_calibration_counterfactual_state = SCHEDULER_NO_STATE;
  * and is cleared immediately after that fuzz cycle. */
 static u8 full_session_m2_override = 0;
 
+static u8 entry_can_fuzz_state(struct queue_entry *q, u32 state_id);
+
+struct scheduler_queue_diagnostics {
+  u64 entries, expired, missing_regions, zero_regions;
+  u64 state0_normal, state0_current;
+};
+
+static struct scheduler_queue_diagnostics scheduler_count_queue(void) {
+  struct scheduler_queue_diagnostics d = {0};
+  for (struct queue_entry *entry = queue; entry; entry = entry->next) {
+    d.entries++;
+    d.expired += !!entry->prov_expired;
+    d.missing_regions += !entry->regions;
+    d.zero_regions += !entry->region_count;
+    /* Without full-session service, the state-0 M2 range needs a live
+     * entry with at least one region; compare with the active override. */
+    d.state0_normal += !entry->prov_expired && entry->regions && entry->region_count;
+    d.state0_current += entry_can_fuzz_state(entry, 0);
+  }
+  return d;
+}
+
 static void scheduler_log_selection(struct queue_entry *q) {
   struct json_object *j = json_object_new_object();
   json_object_object_add(j, "event", json_object_new_string("scheduler_selection"));
@@ -5641,6 +5806,20 @@ static void scheduler_log_selection(struct queue_entry *q) {
     admission_json_add_u64(j, "prov_m2_count", q->prov_cand_count);
     admission_json_add_u64(j, "prov_region_count", q->region_count);
   }
+  if (!strcmp(scheduler_selection_reason, "no-executable-seed") ||
+      !strcmp(scheduler_selection_reason, "state-zero-no-executable-prefix") ||
+      !strcmp(scheduler_selection_reason, "no-execution-progress-limit")) {
+    struct scheduler_queue_diagnostics d = scheduler_count_queue();
+    admission_json_add_u64(j, "queue_entries", d.entries);
+    admission_json_add_u64(j, "queued_paths", queued_paths);
+    admission_json_add_u64(j, "queue_prov_expired", d.expired);
+    admission_json_add_u64(j, "queue_missing_regions", d.missing_regions);
+    admission_json_add_u64(j, "queue_zero_regions", d.zero_regions);
+    admission_json_add_u64(j, "queue_state0_executable_normal", d.state0_normal);
+    admission_json_add_u64(j, "queue_state0_executable_current", d.state0_current);
+    json_object_object_add(j, "full_session_m2_override",
+        json_object_new_boolean(full_session_m2_override));
+  }
   ec_append_jsonl("scheduler-selections.jsonl", j);
   json_object_put(j);
 }
@@ -5679,10 +5858,11 @@ static enum campaign_loop_action campaign_loop_preflight(u8 log_scheduler) {
 }
 
 /* Use the same M2 contract before selection and immediately before mutation. */
-static u8 entry_m2_range(struct queue_entry *q, u32 state_id,
-                         u32 *start_out, u32 *count_out) {
+static u8 entry_m2_range_policy(struct queue_entry *q, u32 state_id,
+                                u8 full_session_service,
+                                u32 *start_out, u32 *count_out) {
   if (!q || q->prov_expired || !q->regions || !q->region_count) return 0;
-  if (full_session_m2_override && state_id == 0) {
+  if (full_session_service && q->is_provisional && state_id == 0) {
     /* S1 prefix protection: clamp M2 to the candidate's message window so
      * the reaching prefix replays verbatim. Falls through to the legacy
      * whole-session range whenever the window is absent or malformed. */
@@ -5726,6 +5906,12 @@ static u8 entry_m2_range(struct queue_entry *q, u32 state_id,
   return 1;
 }
 
+static u8 entry_m2_range(struct queue_entry *q, u32 state_id,
+                         u32 *start_out, u32 *count_out) {
+  return entry_m2_range_policy(q, state_id, full_session_m2_override,
+                               start_out, count_out);
+}
+
 static u8 entry_can_fuzz_state(struct queue_entry *q, u32 state_id) {
   return entry_m2_range(q, state_id, NULL, NULL);
 }
@@ -5740,6 +5926,11 @@ static u8 entry_can_fuzz_full_session(struct queue_entry *q) {
   for (u32 i = 0; i < q->region_count; i++)
     if (q->regions[i].state_count && q->regions[i].state_sequence) annotated++;
   return annotated * 2 >= q->region_count && annotated >= 1;
+}
+
+static u8 entry_can_fuzz_provisional_service(struct queue_entry *q) {
+  return entry_can_fuzz_full_session(q) &&
+         entry_m2_range_policy(q, 0, 1, NULL, NULL);
 }
 
 static u32 state_executable_seed_count(state_info_t *state, u32 state_id) {
@@ -6447,15 +6638,28 @@ static u32 entry_last_annotated_state(struct queue_entry *q) {
   return 0;
 }
 
+/* A provisional fallback must meet the same state-0 service contract as a
+ * directly selected provisional candidate. Ordinary entries use prefix M2. */
+static u8 entry_can_fuzz_fallback(struct queue_entry *q) {
+  return q && (q->is_provisional ?
+      entry_can_fuzz_provisional_service(q) :
+      entry_m2_range_policy(q, 0, 0, NULL, NULL));
+}
+
+static u32 select_fallback_state(struct queue_entry *q) {
+  full_session_m2_override = q->is_provisional;
+  return q->is_provisional ? 0 : entry_last_annotated_state(q);
+}
+
 /* v3.3b: next eligible entry strictly after `from` (wraps to the queue
  * head exactly once).  NULL when nothing eligible exists. */
 static struct queue_entry *next_executable_entry(struct queue_entry *from) {
   struct queue_entry *q = from ? from->next : queue;
   for (; q; q = q->next)
-    if (entry_can_fuzz_state(q, 0)) return q;
+    if (entry_can_fuzz_fallback(q)) return q;
   if (!from) return NULL;
   for (q = queue; q; q = q->next) {
-    if (entry_can_fuzz_state(q, 0)) return q;
+    if (entry_can_fuzz_fallback(q)) return q;
     if (q == from) break;
   }
   return NULL;
@@ -6928,6 +7132,7 @@ int send_over_network()
   timeout.tv_usec = socket_timeout_usecs;
   kliter_t(lms) *it;
   messages_sent = 0;
+  single_connection_messages_completed = 0;
   response_greeting_bytes = 0;
   response_single_connection = 0;
 
@@ -7596,6 +7801,7 @@ MP_SINGLE_FD_FALLBACK:
       message_t *m = kl_val(it);
       if (!m || !m->mdata || m->msize == 0) {
         messages_sent++;
+        single_connection_messages_completed = messages_sent;
         response_bytes = (u32 *)ck_realloc(response_bytes, messages_sent * sizeof(u32));
         response_bytes[messages_sent - 1] = response_buf_size;
         continue;
@@ -7615,6 +7821,7 @@ MP_SINGLE_FD_FALLBACK:
       {
         goto HANDLE_RESPONSES;
       }
+      single_connection_messages_completed = messages_sent;
 
       // retrieve server response
       u32 prev_buf_size = response_buf_size;
@@ -9740,6 +9947,50 @@ static void enrich_testcases(void)
       OKF("Deep-state catalog: %u sequence seed files written",
           deep_state_seeds_written);
   }
+}
+
+static u8 enrichment_complete(void) {
+  u8 *path = alloc_printf("%s/.enrichment-complete", out_dir);
+  FILE *f = fopen((char *)path, "r");
+  char stamp[32];
+  u8 complete = f && fgets(stamp, sizeof(stamp), f) &&
+      !strcmp(stamp, "complete-v1\n") && fgetc(f) == EOF;
+  if (f) fclose(f);
+  ck_free(path);
+  return complete;
+}
+
+static u8 startup_enrichment_needed(void) {
+  return !in_place_resume || !enrichment_complete();
+}
+
+static void mark_enrichment_complete(void) {
+  u8 *path = alloc_printf("%s/.enrichment-complete", out_dir);
+  u8 *tmp = alloc_printf("%s/.enrichment-complete.XXXXXX", out_dir);
+  int fd = mkstemp((char *)tmp);
+  const char stamp[] = "complete-v1\n";
+  u8 ok = 0;
+  if (fd >= 0) {
+    ssize_t written = write(fd, stamp, sizeof(stamp) - 1);
+    int sync_status = written == (ssize_t)(sizeof(stamp) - 1) ? fsync(fd) : -1;
+    int close_status = close(fd);
+    ok = written == (ssize_t)(sizeof(stamp) - 1) &&
+        !sync_status && !close_status;
+  }
+  if (!ok) {
+    unlink((char *)tmp);
+    FATAL("Unable to persist enrichment completion marker");
+  }
+  if (rename((char *)tmp, (char *)path)) {
+    unlink((char *)tmp);
+    FATAL("Unable to commit enrichment completion marker");
+  }
+  int dir_fd = open((char *)out_dir, O_RDONLY | O_DIRECTORY);
+  if (dir_fd < 0 || fsync(dir_fd))
+    FATAL("Unable to sync enrichment completion marker");
+  close(dir_fd);
+  ck_free(tmp);
+  ck_free(path);
 }
 
 /* Read all testcases from the input directory, then queue them for testing.
@@ -14506,6 +14757,24 @@ static double get_runnable_processes(void)
   return res;
 }
 
+static u8 resume_dir_has_seed(const u8 *path) {
+  DIR *dir = opendir((const char *)path);
+  if (!dir) return 0;
+  struct dirent *entry;
+  u8 found = 0;
+  while ((entry = readdir(dir))) {
+    if (strncmp(entry->d_name, CASE_PREFIX, strlen(CASE_PREFIX))) continue;
+    u8 *seed = alloc_printf("%s/%s", path, entry->d_name);
+    struct stat st;
+    if (!lstat((char *)seed, &st) && S_ISREG(st.st_mode) && st.st_size > 0)
+      found = 1;
+    ck_free(seed);
+    if (found) break;
+  }
+  closedir(dir);
+  return found;
+}
+
 /* Delete the temporary directory used for in-place session resume. */
 
 static void nuke_resume_dir(void)
@@ -14539,6 +14808,9 @@ static void nuke_resume_dir(void)
   ck_free(fn);
 
   fn = alloc_printf("%s/_resume", out_dir);
+  /* Enrichment can write seeds into the resume input directory. By this
+   * point pivot_inputs() has imported them into the new queue. */
+  (void)delete_files(fn, "enriched_");
   if (delete_files(fn, CASE_PREFIX))
     goto dir_cleanup_failed;
   ck_free(fn);
@@ -14632,7 +14904,11 @@ static void maybe_delete_out_dir(void)
 
     in_dir = alloc_printf("%s/_resume", out_dir);
 
-    rename(orig_q, in_dir); /* Ignore errors */
+    if (rename(orig_q, in_dir) && errno != EEXIST && errno != ENOTEMPTY &&
+        !(errno == ENOENT && resume_dir_has_seed(in_dir)))
+      PFATAL("Unable to move queue to resume directory");
+    if (!resume_dir_has_seed(in_dir))
+      FATAL("Resume directory has no nonempty id seed; preserving output before any LLM call");
 
     OKF("Output directory exists, will attempt session resume.");
 
@@ -14800,11 +15076,13 @@ static void maybe_delete_out_dir(void)
     goto dir_cleanup_failed;
   ck_free(fn);
 
-  /* Delete the old protocol-grammars folder */
-  fn = alloc_printf("%s/protocol-grammars", out_dir);
-  if (delete_files(fn, ""))
-    goto dir_cleanup_failed;
-  ck_free(fn);
+  /* A committed grammar cache is required before any LLM call on resume. */
+  if (!in_place_resume) {
+    fn = alloc_printf("%s/protocol-grammars", out_dir);
+    if (delete_files(fn, ""))
+      goto dir_cleanup_failed;
+    ck_free(fn);
+  }
 
   /* Delete the old stall-interactions folder */
   fn = alloc_printf("%s/stall-interactions", out_dir);
@@ -16354,7 +16632,7 @@ static struct queue_entry *provisional_select_service(u32 *state_out) {
       provisional_expire(q, "ttl-expired");
       continue;
     }
-    if (!entry_can_fuzz_full_session(q)) {
+    if (!entry_can_fuzz_provisional_service(q)) {
       provisional_expire(q, "no-executable-M2");
       continue;
     }
@@ -16788,7 +17066,9 @@ static u8 salvage_probe_snapshot(void) {
 
   u32 sent = messages_sent < salvage_snap_count ? messages_sent : salvage_snap_count;
   u8 serviceable = (probe_fault == FAULT_NONE &&
-                    messages_sent == salvage_snap_count);
+                    messages_sent == salvage_snap_count &&
+                    (!response_single_connection ||
+                     single_connection_messages_completed == salvage_snap_count));
   /* Pipelining-aware: batched replies leave some messages with zero response
    * delta; the session is serviceable if it completed and ANY message in the
    * window elicited response bytes (see admission_response_span fix). */
@@ -16897,6 +17177,16 @@ static void provisional_annotate_regions(struct queue_entry *q) {
   }
 }
 
+static u8 provisional_probe_window_complete(const struct queue_entry *q,
+                                            u32 attempted, u32 completed,
+                                            u8 single_connection) {
+  if (!q || !q->prov_cand_count || q->prov_cand_first >= attempted ||
+      q->prov_cand_count > attempted - q->prov_cand_first) return 0;
+  return !single_connection ||
+      (q->prov_cand_first < completed &&
+       q->prov_cand_count <= completed - q->prov_cand_first);
+}
+
 /* P0-6 fix (no-executable-M2 deadlock, 2026-10-29 audit): regions built by
  * convert_kl_messages_to_regions() carry state_sequence == NULL until the
  * entry is executed; provisional_select_service() demands non-NULL state
@@ -16912,14 +17202,25 @@ static void provisional_annotate_regions(struct queue_entry *q) {
  * response / no state code) still fail entry_can_fuzz_full_session — but
  * now for a real reason, after a real execution. */
 static void provisional_preannotate(struct queue_entry *q) {
-  if (!q || !q->fname || !g_admission_argv || stop_soon) return;
+  if (!q || stop_soon) return;
+  if (!q->fname || !g_admission_argv) {
+    provisional_expire(q, "invalid-saved-session");
+    return;
+  }
 
   FILE *fp = fopen((char *)q->fname, "rb");
-  if (!fp) return;
+  if (!fp) {
+    provisional_expire(q, "invalid-saved-session");
+    return;
+  }
   u8 *buf = (u8 *)ck_alloc(q->len);
   u32 got = fread(buf, 1, q->len, fp);
   fclose(fp);
-  if (got != q->len || !got) { ck_free(buf); return; }
+  if (got != q->len || !got) {
+    ck_free(buf);
+    provisional_expire(q, "invalid-saved-session");
+    return;
+  }
 
   u8 old_trial = admission_trial_mode;
   const char *old_kind = execution_kind;
@@ -16978,6 +17279,9 @@ static void provisional_preannotate(struct queue_entry *q) {
 
   /* The probe is logged separately from the descendant ledger. */
   if (q->is_provisional && !q->prov_expired) {
+    u8 window_reached = provisional_probe_window_complete(
+        q, messages_sent, single_connection_messages_completed,
+        response_single_connection);
     struct json_object *j = json_object_new_object();
     json_object_object_add(j, "event", json_object_new_string("provisional"));
     json_object_object_add(j, "kind", json_object_new_string("preannotate"));
@@ -16986,12 +17290,17 @@ static void provisional_preannotate(struct queue_entry *q) {
     admission_json_add_u64(j, "queue_entry", q->index);
     admission_json_add_u64(j, "regions_annotated",
         q->region_count < messages_sent ? q->region_count : messages_sent);
-    u8 serviceable = entry_can_fuzz_full_session(q);
+    admission_json_add_u64(j, "probe_messages_sent", messages_sent);
+    json_object_object_add(j, "candidate_window_reached",
+        json_object_new_boolean(window_reached));
+    u8 serviceable = probe_fault == FAULT_NONE && window_reached &&
+        entry_can_fuzz_provisional_service(q);
     json_object_object_add(j, "serviceable_after_probe",
         json_object_new_boolean(serviceable));
     admission_json_add_u64(j, "time_ms", get_cur_time());
     ec_append_jsonl("provisional-events.jsonl", j);
     json_object_put(j);
+    if (!serviceable) provisional_expire(q, "no-executable-M2");
   }
 }
 
@@ -17017,6 +17326,11 @@ static u8 code_durable_route(const admission_evidence_t *ev) {
       last_trial_slot_count && prov_slot_set_nonempty(last_trial_new_slots);
 }
 
+static u8 candidate_window_fully_attempted(void) {
+  return candidate_message_count && candidate_message_first < messages_sent &&
+      candidate_message_count <= messages_sent - candidate_message_first;
+}
+
 static u8 admission_provisional_queue_candidate_n(u32 target_sid,
                                                   u64 candidate_id,
                                                   const char *admit_reason,
@@ -17025,6 +17339,8 @@ static u8 admission_provisional_queue_candidate_n(u32 target_sid,
   (void)skip_msgs;   /* window origin lives in candidate_message_first */
   if (!provisional_enabled || !out_dir || !kl_messages) return 0;
   if (state_aware_mode == 0) return 0;  /* two-tier queue needs state pools */
+  u8 is_salvage = admit_reason && !strcmp(admit_reason, "salvage");
+  if (!is_salvage && !candidate_window_fully_attempted()) return 0;
   provisional_evict_oldest_if_needed();
   /* CSV #7 cohort draw happens BEFORE any queue write so the RNG stream and
    * the registration decisions below key off the same single draw. */
@@ -17032,7 +17348,6 @@ static u8 admission_provisional_queue_candidate_n(u32 target_sid,
       ordinary_budget_enabled && ec_uniform01() < ordinary_budget_rate;
   /* The queue bytes, regions and replay frames must all describe the
    * same stripped session, rather than the caller's surrounding M1/M3. */
-  u8 is_salvage = admit_reason && !strcmp(admit_reason, "salvage");
   admission_session_context_t saved_context = {0};
   if (is_salvage)
     admission_session_enter(&saved_context, salvage_snapshot_messages());
@@ -17119,9 +17434,6 @@ static u8 admission_provisional_queue_candidate_n(u32 target_sid,
   } else {
     q->prov_cand_first = candidate_message_first;
     q->prov_cand_count = candidate_message_count;
-    if (q->prov_cand_first >= caller_messages_sent) q->prov_cand_count = 0;
-    else if (q->prov_cand_count > caller_messages_sent - q->prov_cand_first)
-      q->prov_cand_count = caller_messages_sent - q->prov_cand_first;
     if (provisional_trial_evidence_matches_candidate(candidate_id)) {
       q->prov_trial_slots = ck_alloc(HNB_SLOT_SET_BYTES);
       memcpy(q->prov_trial_slots, last_trial_new_slots,
@@ -17158,7 +17470,7 @@ static u8 admission_provisional_queue_candidate_n(u32 target_sid,
     provisional_annotate_regions(q);
     (void)provisional_observe_response(q); /* seed state baseline from reused probe */
     q->prov_last_invocation_state_gain = 0;
-    u8 ok8 = entry_can_fuzz_full_session(q);
+    u8 ok8 = entry_can_fuzz_provisional_service(q);
     struct json_object *j = json_object_new_object();
     json_object_object_add(j, "event", json_object_new_string("provisional"));
     json_object_object_add(j, "kind", json_object_new_string("preannotate"));
@@ -17183,13 +17495,14 @@ static u8 admission_provisional_queue_candidate_n(u32 target_sid,
    * (Still inside the stripped-session context for salvage admissions;
    * response globals still hold the probe's replies, so the region
    * re-annotation this call performs is idempotent.) */
-  if (q->prov_ordinary_match && state_aware_mode && !stop_soon)
+  if (q->prov_ordinary_match && !q->prov_expired &&
+      state_aware_mode && !stop_soon)
     update_state_aware_variables(q, 1);
   if (is_salvage) {
     messages_sent = caller_messages_sent;
     admission_session_leave(&saved_context);
   }
-  return 1;
+  return !q->prov_expired;
 }
 
 static u8 admission_provisional_queue_candidate(u32 target_sid,
@@ -17540,6 +17853,12 @@ static int state_retain_route(const admission_evidence_t *ev) {
          ev->g_state_pass && !ev->g_code_pass;
 }
 
+static u8 q1_direct_service_route(const admission_evidence_t *ev, u8 executed) {
+  return q1_direct_service && executed && ev->p_pass && ev->r_pass &&
+         candidate_window_fully_attempted() &&
+         (ev->disposition == EC_REJECT || ev->disposition == EC_DURABLE);
+}
+
 static u8 admission_run_llm_candidate(char **argv,
                                       const char *source,
                                       const char *action_type,
@@ -17650,8 +17969,7 @@ static u8 admission_run_llm_candidate(char **argv,
      * not executed — every executed, parseable, replayable candidate gets
      * the SAME bounded validation service the gate arms give retained
      * candidates (uniform treatment, uniform 64-call quota). */
-    if (q1_direct_service && executed && ev.p_pass && ev.r_pass &&
-        (ev.disposition == EC_REJECT || ev.disposition == EC_DURABLE))
+    if (q1_direct_service_route(&ev, executed))
       ev.disposition = EC_PROVISIONAL;
     /* S2 (2026-11-05): opt-in state-evidence retention; only upgrades a
      * strict-U reject, so it can never override durable/provisional. */
@@ -22678,7 +22996,7 @@ EXP_ST void setup_dirs_fds(void)
   /* All output from the LLM and resulting grammars -- for debugging purposes. */
 
   tmp = alloc_printf("%s/protocol-grammars", out_dir);
-  if (mkdir(tmp, 0700))
+  if (mkdir(tmp, 0700) && (!in_place_resume || errno != EEXIST))
     PFATAL("Unable to create '%s'", tmp);
   ck_free(tmp);
 
@@ -24611,8 +24929,13 @@ int main(int argc, char **argv)
     setup_llm_grammars();
     chat_llm_set_channel("other");   /* grammar scope ends with setup */
     if (campaign_deadline_reached()) goto stop_fuzzing;
-    enrich_testcases();
-    if (campaign_deadline_reached()) goto stop_fuzzing;
+    if (startup_enrichment_needed()) {
+      enrich_testcases();
+      mark_enrichment_complete();
+      if (campaign_deadline_reached()) goto stop_fuzzing;
+    } else {
+      ACTF("In-place resume: startup enrichment already completed");
+    }
   }
   if (!run_config_logged) {
     /* protocol_selected == 0 edge: still record the run config (no LLM
@@ -25129,8 +25452,7 @@ retry_state_aware:
           full_session_m2_override = 1;
           scheduler_selection_reason = "forced-provisional-candidate";
         } else if (forced_progress_entry) {
-          full_session_m2_override = 0;
-          target_state_id = entry_last_annotated_state(forced_progress_entry);
+          target_state_id = select_fallback_state(forced_progress_entry);
           selected_seed = forced_progress_entry;
           forced_progress_entry = NULL;
           scheduler_selection_reason = "executable-seed-progress-fallback";
@@ -25156,7 +25478,7 @@ retry_state_aware:
             struct queue_entry *fb = next_executable_entry(queue_cur);
             if (fb) {
               selected_seed = fb;
-              target_state_id = entry_last_annotated_state(fb);
+              target_state_id = select_fallback_state(fb);
               scheduler_mark_unweighted(target_state_id);
               scheduler_selection_reason = "seed-retry-executable-fallback";
               scheduler_eligible_states = scheduler_eligible_seeds = 1;
