@@ -20,13 +20,15 @@ class LlmPreflightTests(unittest.TestCase):
             inherited = root / "campaign-reservations.jsonl"
             inherited.write_text("not a valid reservation\n")
             observed = []
+            requests = []
 
             class Handler(http.server.BaseHTTPRequestHandler):
                 def log_message(self, *_args):
                     pass
 
                 def do_POST(self):
-                    self.rfile.read(int(self.headers["Content-Length"]))
+                    payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                    requests.append((self.path, payload))
                     ledgers = list(root.glob(
                         "loopfuzz-llm-preflight.*/llm-preflight.*/"
                         "llm-calls.jsonl.reservations.jsonl"))
@@ -61,10 +63,17 @@ class LlmPreflightTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("[LLM preflight] PASS", result.stdout)
-            self.assertEqual(len(observed), 1)
+            self.assertIn("[ChatAFL LLM preflight] PASS", result.stdout)
+            self.assertEqual(len(requests), 2)
+            for path, payload in requests:
+                self.assertEqual(path, "/v1/chat/completions")
+                self.assertEqual(payload["model"], "local-stub")
+                self.assertEqual(payload["messages"][0]["content"], "Reply OK.")
+            self.assertEqual(len(observed), 2)
             self.assertEqual(len(observed[0]), 1)
             self.assertEqual(observed[0][0]["reservation_id"], 1)
             self.assertEqual(observed[0][0]["status"], "reserved-before-dispatch")
+            self.assertEqual(observed[1], [])
             self.assertEqual(inherited.read_text(), "not a valid reservation\n")
             self.assertFalse(list(root.glob("loopfuzz-llm-preflight.*")))
 

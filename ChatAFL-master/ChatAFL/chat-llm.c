@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <time.h>
+#include <errno.h>
 
 #include "chat-llm.h"
 #include "alloc-inl.h"
@@ -87,7 +88,37 @@ static int chat_llm_env_int(const char *name, int defval, int lo, int hi)
  * 240 s only fires when the connection itself is stuck (e.g. SYN blackhole). */
 static int chat_llm_timeout_total(void)
 {
+    const char *ms_env = getenv("CHATAFL_LLM_TIMEOUT_MS");
+    if (ms_env && *ms_env) {
+        errno = 0;
+        char *end = NULL;
+        long ms = strtol(ms_env, &end, 10);
+        if (!errno && end != ms_env && *end == '\0' && ms >= 10000 && ms <= 900000)
+            return (int)((ms + 999) / 1000);
+        fprintf(stderr, "[ChatAFL] Ignoring invalid CHATAFL_LLM_TIMEOUT_MS; using seconds/default timeout\n");
+    }
     return chat_llm_env_int("CHATAFL_LLM_TIMEOUT", 240, 5, 86400);
+}
+
+static unsigned long long llm_reserved_calls = 0;
+
+static int chat_llm_reserve_call(void)
+{
+    const char *env = getenv("CHATAFL_LLM_TOTAL_CALL_CAP");
+    if (!env || !*env) return 1;
+    errno = 0;
+    char *end = NULL;
+    unsigned long long cap = strtoull(env, &end, 10);
+    if (errno || end == env || *end || env[0] == '-') {
+        fprintf(stderr, "[ChatAFL] Invalid CHATAFL_LLM_TOTAL_CALL_CAP; refusing LLM calls\n");
+        return 0;
+    }
+    unsigned long long used = __sync_fetch_and_add(&llm_reserved_calls, 1);
+    if (used >= cap) {
+        fprintf(stderr, "[ChatAFL] LLM call cap reached; skipping request\n");
+        return 0;
+    }
+    return 1;
 }
 
 /* TCP connect budget; a healthy endpoint connects in well under a second. */
@@ -120,8 +151,16 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
     /* Reset per-call token counters so a failed call yields 0. */
     llm_last_prompt_tokens = 0;
     llm_last_completion_tokens = 0;
-    char *url = NULL;
-    if (strcmp(model, "gpt-5.4") == 0)
+    const char *active_model = model && *model ? model : "codex-auto-review";
+    const char *env_model = getenv("LLM_MODEL");
+    if (env_model && *env_model) active_model = env_model;
+    const char *url = NULL;
+    const char *env_base = getenv("CHATAFL_LLM_BASE");
+    if (env_base && *env_base)
+    {
+        url = env_base;
+    }
+    else if (strcmp(active_model, "gpt-5.4") == 0)
     {
         url = "https://www.cctq.ai/v1/completions";
     }
@@ -129,6 +168,9 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
     {
         url = "https://www.cctq.ai/v1/chat/completions";
     }
+    const char *no_llm = getenv("CHATAFL_NO_LLM");
+    if (no_llm && *no_llm && strcmp(no_llm, "0") != 0)
+        return NULL;
     const char *api_key = getenv("KEY");
     if (!api_key) {
         fprintf(stderr, "KEY environment variable not set\n");
@@ -145,17 +187,18 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
     char *accept_header = "Accept: application/json";
     char *data = NULL;
     int max_tokens = chat_llm_effective_max_tokens();
-    if (strcmp(model, "gpt-5.4") == 0)
+    if (strcmp(active_model, "gpt-5.4") == 0)
     {
         asprintf(&data, "{\"model\": \"gpt-5.4\", \"prompt\": \"%s\", \"max_tokens\": %d, \"temperature\": %f}", prompt, max_tokens, temperature);
     }
     else
     {
-        asprintf(&data, "{\"model\": \"codex-auto-review\",\"messages\": %s, \"max_tokens\": %d, \"temperature\": %f}", prompt, max_tokens, temperature);
+        asprintf(&data, "{\"model\": \"%s\",\"messages\": %s, \"max_tokens\": %d, \"temperature\": %f}", active_model, prompt, max_tokens, temperature);
     }
     curl_global_init(CURL_GLOBAL_DEFAULT);
     int total_tries = tries;
     int attempt = 0;
+    int cap_refused = 0;
     do
     {
         struct MemoryStruct chunk;
@@ -183,6 +226,13 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
             curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, (long)chat_llm_timeout_connect());
             curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long)chat_llm_timeout_total());
 
+            if (!chat_llm_reserve_call()) {
+                curl_slist_free_all(headers);
+                curl_easy_cleanup(curl);
+                free(chunk.memory);
+                cap_refused = 1;
+                break;
+            }
             attempt++;
             res = curl_easy_perform(curl);
 
@@ -206,7 +256,7 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
                     const char *data = NULL;
 
                     // The answer begins with a newline character, so we remove it
-                    if (strcmp(model, "gpt-5.4") == 0)
+                    if (strcmp(active_model, "gpt-5.4") == 0)
                     {
                         json_object *jobj4 = json_object_object_get(first_choice, "text");
                         data = json_object_get_string(jobj4);
@@ -259,7 +309,8 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
         }
 
         free(chunk.memory);
-    } while ((res != CURLE_OK || answer == NULL) && (--tries > 0) && !chat_llm_deadline_exceeded());
+    } while ((res != CURLE_OK || answer == NULL) && (--tries > 0) &&
+             !chat_llm_deadline_exceeded() && !cap_refused);
 
     if (answer == NULL)
         printf("[ChatAFL][LLM] giving up on this request after %d attempt(s)%s\n",

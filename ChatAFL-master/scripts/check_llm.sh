@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and exercise the real LoopFuzz client with the caller's environment.
+# Build and exercise both LLM clients with the caller's environment.
 set -euo pipefail
 
 PREFLIGHT_ATTEMPTS="${CHATAFL_LLM_PREFLIGHT_ATTEMPTS:-3}"
@@ -21,18 +21,27 @@ export CHATAFL_LLM_PREFLIGHT_DIR="$PREFLIGHT_BUILD"
   -o "$PREFLIGHT_BUILD/llm-preflight" \
   -Wl,--gc-sections -lcurl -ljson-c -lpcre2-8 -lpthread -lm
 
-# The gateway can transiently time out on a single 30 s probe (observed
-# 2026-11-22: one arm's preflight failed while twelve launched in the same
-# minute all passed). The probe itself is a cheap one-shot completion, so
-# retry it a bounded number of times with a short backoff before declaring
-# the environment broken; a genuinely down gateway still fails in ~2 min.
-for _attempt in $(seq 1 "$PREFLIGHT_ATTEMPTS"); do
-  if "$PREFLIGHT_BUILD/llm-preflight"; then
-    exit 0
-  fi
-  echo "[LLM preflight] attempt $_attempt/$_attempt failed" >&2
-  if [[ "$_attempt" -lt "$PREFLIGHT_ATTEMPTS" ]]; then
-    sleep "$PREFLIGHT_BACKOFF_SEC"
-  fi
-done
-exit 1
+"${CC:-gcc}" -O1 -g -ffunction-sections -fdata-sections -Wno-unused-result \
+  -I "$PROJECT_ROOT/ChatAFL" \
+  "$PROJECT_ROOT/ChatAFL/chat-llm.c" \
+  "$PROJECT_ROOT/ChatAFL/llm_preflight.c" \
+  -o "$PREFLIGHT_BUILD/chatafl-llm-preflight" \
+  -Wl,--gc-sections -lcurl -ljson-c -lpcre2-8 -lpthread -lm
+
+run_preflight() {
+  local label="$1"
+  local binary="$2"
+  for _attempt in $(seq 1 "$PREFLIGHT_ATTEMPTS"); do
+    if "$binary"; then
+      return 0
+    fi
+    echo "[LLM preflight] $label attempt $_attempt/$PREFLIGHT_ATTEMPTS failed" >&2
+    if [[ "$_attempt" -lt "$PREFLIGHT_ATTEMPTS" ]]; then
+      sleep "$PREFLIGHT_BACKOFF_SEC"
+    fi
+  done
+  return 1
+}
+
+run_preflight LoopFuzz "$PREFLIGHT_BUILD/llm-preflight"
+run_preflight ChatAFL "$PREFLIGHT_BUILD/chatafl-llm-preflight"
