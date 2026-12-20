@@ -510,7 +510,8 @@ void chat_llm_apply_sampling_env(void) {
     }
     /* v3 campaign-wide caps (resolved once; enforced per call). */
     const char *cc = getenv("CHATAFL_LLM_TOTAL_CALL_CAP");
-    if (cc) {
+    /* An exported empty value is equivalent to leaving this optional cap unset. */
+    if (cc && *cc) {
         char *end = NULL;
         errno = 0;
         long v = strtol(cc, &end, 10);

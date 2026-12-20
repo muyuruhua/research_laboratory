@@ -411,12 +411,21 @@ run_queued_groups() {
         # 会从父环境静漏进名义臂。改为模式清扫：unset 所有 CHATAFL_*，
         # 仅保留跨臂基础设施允许清单（网关/mock/超时/token，对全部臂公平）。
         # 臂专属变量在清扫之后由组规格重新 export，因此顺序保证语义。
-        local _iso_v _iso_allow=" CHATAFL_MOCK_LLM CHATAFL_LLM_BASE CHATAFL_NO_LLM CHATAFL_LLM_TOTAL_CALL_CAP CHATAFL_TOKEN_CAP CHATAFL_MAX_TOKENS CHATAFL_LLM_TIMEOUT_MS CHATAFL_LLM_LOW_SPEED_TIME_SEC CHATAFL_LLM_CONNECT_TIMEOUT CHATAFL_ENRICH_TIMEOUT CHATAFL_LLM_MODEL CHATAFL_EVENT_LOG CHATAFL_EXECUTION_LOG CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC "
+        local _iso_v _ablation_call_cap="${CHATAFL_LLM_TOTAL_CALL_CAP:-}" _iso_allow=" CHATAFL_MOCK_LLM CHATAFL_LLM_BASE CHATAFL_NO_LLM CHATAFL_TOKEN_CAP CHATAFL_MAX_TOKENS CHATAFL_LLM_TIMEOUT_MS CHATAFL_LLM_LOW_SPEED_TIME_SEC CHATAFL_LLM_CONNECT_TIMEOUT CHATAFL_ENRICH_TIMEOUT CHATAFL_LLM_MODEL CHATAFL_EVENT_LOG CHATAFL_EXECUTION_LOG CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC "
         while IFS= read -r _iso_v; do
           [[ -z "$_iso_v" ]] && continue
           [[ "$_iso_allow" == *" $_iso_v "* ]] && continue
           unset "$_iso_v" 2>/dev/null || true
         done < <(compgen -A variable CHATAFL_ 2>/dev/null | sort -u)
+        # A call cap is a safeguard for live DAAP LoopFuzz ablations only.
+        # Other targets/fuzzers must not inherit this experiment-specific cap.
+        if [[ "$TARGET" == "forked-daapd" && "$ABLATION_FUZZER" == "loopfuzz" &&
+              "$CHATAFL_MOCK_LLM" != "1" && "$CHATAFL_NO_LLM" != "1" &&
+              ",${vars}," != *",CHATAFL_NO_LLM=1,"* &&
+              "$_ablation_call_cap" =~ ^[1-9][0-9]*$ ]]; then
+          export CHATAFL_LLM_TOTAL_CALL_CAP="$_ablation_call_cap"
+        fi
+        unset _ablation_call_cap
         unset TIMESTAMP
 
         if [[ -n "$vars" ]]; then

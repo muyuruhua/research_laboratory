@@ -151,21 +151,6 @@ loopfuzz_attach_retry_backups() {
   done
 }
 
-validate_loopfuzz_llm_cap() {
-  [ "$FUZZER" = "loopfuzz" ] || return 0
-  if [ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" != x ]; then
-    if [ "${CHATAFL_MOCK_LLM:-0}" = 1 ] || [ "${CHATAFL_NO_LLM:-0}" = 1 ]; then
-      return 0
-    fi
-    echo "[ERROR] live DAAP LoopFuzz requires CHATAFL_LLM_TOTAL_CALL_CAP" >&2
-    return 2
-  fi
-  [[ "$CHATAFL_LLM_TOTAL_CALL_CAP" =~ ^[1-9][0-9]*$ ]] || {
-    echo "[ERROR] CHATAFL_LLM_TOTAL_CALL_CAP must be a positive integer" >&2
-    return 2
-  }
-}
-
 loopfuzz_stop_grace_seconds() {
   local timeout_ms="${CHATAFL_LLM_TIMEOUT_MS:-120000}"
   if [[ ! "$timeout_ms" =~ ^[0-9]{1,6}$ ]]; then
@@ -229,8 +214,7 @@ if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" 
   if [ "$FUZZER" = "loopfuzz" ]; then
     RESET_ARGS=(-c "bash /tmp/coverage-v4-src/fuzz_runtime/forked-daapd.sh")
     [ -f /tmp/coverage-v4-src/fuzz_runtime/forked-daapd.sh ] || { echo "missing live reset script" >&2; exit 2; }
-    validate_loopfuzz_llm_cap || exit $?
-    if [ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" = x ]; then
+    if [ -n "${CHATAFL_LLM_TOTAL_CALL_CAP:-}" ]; then
       # An empty-queue restart deletes OUTDIR; keep spent calls beside it.
       export CHATAFL_LLM_RESERVATIONS_PATH="${WORKDIR}/${OUTDIR}.llm-reservations.jsonl"
     fi

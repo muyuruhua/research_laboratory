@@ -121,14 +121,11 @@ if [[ "$DOCIMAGE" == "forked-daapd" && "$FUZZER" == "loopfuzz" &&
   echo "[ERROR] live DAAP LoopFuzz requires rebuilding current source (SKIP_LOOPFUZZ_REBUILD=1)" >&2
   exit 2
 fi
-if [[ "$DOCIMAGE" == "forked-daapd" && "$FUZZER" == "loopfuzz" &&
-      "${CHATAFL_MOCK_LLM:-0}" != "1" && "${CHATAFL_NO_LLM:-0}" != "1" &&
-      "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" != x ]]; then
-  echo "[ERROR] live DAAP LoopFuzz requires CHATAFL_LLM_TOTAL_CALL_CAP before LLM preflight" >&2
-  exit 2
-fi
-if [ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" = x ] &&
-   [[ ! "$CHATAFL_LLM_TOTAL_CALL_CAP" =~ ^[1-9][0-9]*$ ]]; then
+# Empty and unset mean unlimited. The explicit cap policy belongs to the
+# ablation launcher; the shared run_dev execution boundary accepts either
+# state for every target/fuzzer pair.
+CALL_CAP_VALUE="${CHATAFL_LLM_TOTAL_CALL_CAP:-}"
+if [[ -n "$CALL_CAP_VALUE" && ! "$CALL_CAP_VALUE" =~ ^[1-9][0-9]*$ ]]; then
   echo "[ERROR] CHATAFL_LLM_TOTAL_CALL_CAP must be a positive integer" >&2
   exit 2
 fi
@@ -1176,7 +1173,7 @@ for i in $(seq 1 $RUNS); do
   _IMG_ID="$(docker inspect --format "{{.Id}}" "${DOCIMAGE}" 2>/dev/null || true)"
   [[ -n "${_IMG_ID}" ]]                       && TOKEN_FLAGS+=" -e CHATAFL_IMAGE_DIGEST=${_IMG_ID}"
   [[ -n "${CHATAFL_EPISODE_ENERGY:-}" ]]   && TOKEN_FLAGS+=" -e CHATAFL_EPISODE_ENERGY=${CHATAFL_EPISODE_ENERGY}"
-  [[ "${CHATAFL_LLM_TOTAL_CALL_CAP+x}" == x ]] && TOKEN_FLAGS+=" -e CHATAFL_LLM_TOTAL_CALL_CAP=${CHATAFL_LLM_TOTAL_CALL_CAP}"
+  [[ -n "$CALL_CAP_VALUE" ]] && TOKEN_FLAGS+=" -e CHATAFL_LLM_TOTAL_CALL_CAP=${CALL_CAP_VALUE}"
   [[ -n "${CHATAFL_TOKEN_CAP:-}" ]]          && TOKEN_FLAGS+=" -e CHATAFL_TOKEN_CAP=${CHATAFL_TOKEN_CAP}"
   [[ -n "${CHATAFL_TOP_P:-}" ]]            && TOKEN_FLAGS+=" -e CHATAFL_TOP_P=${CHATAFL_TOP_P}"
   [[ -n "${CHATAFL_TOKEN_CAP:-}" ]]        && TOKEN_FLAGS+=" -e CHATAFL_TOKEN_CAP=${CHATAFL_TOKEN_CAP}"

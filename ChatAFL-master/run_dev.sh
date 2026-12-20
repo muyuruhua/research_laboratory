@@ -87,6 +87,24 @@ validate_target_list "$TARGET_LIST"
 FUZZER_LIST="$(normalize_fuzzer_list "$FUZZER_LIST")" || exit $?
 export FUZZER_LIST
 
+# A direct run_dev invocation is always the full-effect campaign. Remove all
+# inherited ablation switches before backend dispatch so Docker and native
+# runs have the same semantics. Keep only LLM connection/sampling and runner
+# infrastructure settings; new CHATAFL ablation switches are cleared by the
+# namespace sweep without requiring a fuzzer or target list update.
+if [[ "${CHATAFL_FROM_ABLATION:-0}" != "1" ]]; then
+    _run_dev_keep=" CHATAFL_LLM_BASE CHATAFL_TOKEN_CAP CHATAFL_MAX_TOKENS CHATAFL_LLM_TIMEOUT_MS CHATAFL_LLM_LOW_SPEED_TIME_SEC CHATAFL_LLM_CONNECT_TIMEOUT CHATAFL_ENRICH_TIMEOUT CHATAFL_LLM_MODEL CHATAFL_TOP_P CHATAFL_EVENT_LOG CHATAFL_EXECUTION_LOG CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC CHATAFL_CLEAN_CONTAINERS "
+    for _run_dev_prefix in CHATAFL_ ABLATION_; do
+        while IFS= read -r _run_dev_var; do
+            [[ -z "$_run_dev_var" ]] && continue
+            [[ "$_run_dev_prefix" == CHATAFL_ && "$_run_dev_keep" == *" $_run_dev_var "* ]] && continue
+            unset "$_run_dev_var" 2>/dev/null || true
+        done < <(compgen -A variable "$_run_dev_prefix" 2>/dev/null | sort -u)
+    done
+    unset CHATAFL_FROM_ABLATION
+    echo "[MODE] run_dev full-effect: inherited ablation switches and CHATAFL_LLM_TOTAL_CALL_CAP cleared"
+fi
+
 # Backend extension point: resolve the registered provider before Docker-only
 # setup. The existing Docker path remains unchanged; native uses its adapter.
 source "$PFBENCH/scripts/execution/execution_backend.sh"
@@ -201,25 +219,10 @@ echo "║  查找命令:       ls -d ${_RESULT_DIR}"
 echo "╚══════════════════════════════════════════════════════════════╝"
 echo ""
 
-# ── 全效果模式默认值 ──────────────────────────────────────────────────
-# run_dev.sh 独立运行时（非从 run_ablation.sh 调用），默认启用全部策略：
-#   Hypothesis 语法生成 ON，自适应阈值 ON（初始=512），CEGAR ON，
-#   Frontier bonus ON，State-aware prompt ON。
-# 这四个 CHATAFL_NO_* 开关仅在消融实验中被 run_ablation.sh 显式设置。
-# run_ablation.sh 在调用前 export CHATAFL_FROM_ABLATION=1，
-# 此时 run_dev.sh 完全透传调用者已设置的变量，不做任何覆盖。
-if [ "${CHATAFL_FROM_ABLATION:-0}" != "1" ]; then
-    # 独立运行 = 全效果：不设置任何 NO_* 标志，全部策略生效
-    # 自适应 plateau 阈值默认从 512 开始（与 ChatAFL 基线对齐）
-    :
-fi
-
 # 使用开发版本的执行脚本（带Volume挂载）
-# 透传全部消融变量到 profuzzbench，确保 run_ablation.sh 设置的
-# NO_REFINEMENT / NO_FRONTIER / NO_ADAPTIVE / NO_STATE_PROMPT / ABLATION_THRESHOLD
-# 以及 CHATAFL_HYPOTHESIS（wo_all 消融组设为 0）无一遗漏地进入 Docker 容器。
-# 同时透传 evidence-controller v2 变量（arm E 校准、两级队列参数、事件日志、
-# LLM 采样配置、git commit），保证 run-config.jsonl 能完整重建每个 run 的 arm。
+# 消融变量仅在 run_ablation.sh 设置 CHATAFL_FROM_ABLATION=1 时透传；
+# 独立 run_dev 已在 backend dispatch 前清理继承值。LLM 运行参数和审计日志
+# 仍按显式配置传入，以便 full-effect 运行可复现。
 CHATAFL_GIT_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 PFBENCH=$PFBENCH PATH=$PATH NUM_CONTAINERS=$NUM_CONTAINERS TIMEOUT=$TIMEOUT \
   SKIPCOUNT=$SKIPCOUNT TEST_TIMEOUT=$TEST_TIMEOUT KEY="$KEY" \
