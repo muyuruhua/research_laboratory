@@ -49,6 +49,7 @@ class ExecutionFailurePropagationTests(unittest.TestCase):
             'COLLECTION_DONE=0',
             'COLLECTION_COMPLETE=0',
             'COLLECTION_STATUS=0',
+            'archive_names=(out-test_1.tar.gz)',
             'fix_result_permissions() { :; }',
             extract_function(COMMON_SCRIPT, 'collect_results_with_recovery'),
         ])
@@ -171,6 +172,7 @@ class ExecutionFailurePropagationTests(unittest.TestCase):
                 with self.subTest(helper=helper.name):
                     body = '\n'.join([
                         f'RESULTS_ROOT={str(root)!r}',
+                        f'PFBENCH={str(SCRIPT_DIR.parents[1])!r}',
                         "TIMESTAMP='test-run'",
                         f'RECOVERY_HELPER={str(helper)!r}',
                         'EXEC_FAIL=0',
@@ -245,7 +247,8 @@ class ExecutionFailurePropagationTests(unittest.TestCase):
             '\n  fi', 1)[0]
         lines = block.splitlines()
         calls = [i for i, line in enumerate(lines)
-                 if line.lstrip().startswith('timeout -k 360s --preserve-status')]
+                 if line.lstrip().startswith('timeout -k ')
+                 and '--preserve-status' in line]
         self.assertEqual(len(calls), 1)
         lines[calls[0]] = '      fake_fuzzer "$SEED_ARG"'
         block = '\n'.join(lines)

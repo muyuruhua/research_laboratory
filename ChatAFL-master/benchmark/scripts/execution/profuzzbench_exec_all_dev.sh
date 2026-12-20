@@ -19,6 +19,9 @@ export SKIPCOUNT="${SKIPCOUNT:-1}"
 export TEST_TIMEOUT="${TEST_TIMEOUT:-20000}"
 export PROJECT_ROOT="${PROJECT_ROOT:-$PWD/..}"
 export RESULTS_ROOT="${RESULTS_ROOT:-.}"
+EXECUTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PFBENCH="${PFBENCH:-$(cd "$EXECUTION_DIR/../.." && pwd)}"
+source "$EXECUTION_DIR/matrix_contract.sh"
 declare -a EXEC_PIDS=()
 RESULT_OWNER="${SUDO_USER:-$USER}"
 RESULT_GROUP="$(id -gn "${RESULT_OWNER}")"
@@ -59,19 +62,13 @@ fi
 normalize_fuzzer_list() {
     local raw="$1" item canon out=""
     for item in $(echo "$raw" | tr ',' ' '); do
-        case "$item" in
-            loopfuzz|LoopFuzz) canon="loopfuzz" ;;
-            stateafl|StateAFL) canon="stateafl" ;;
-            aflnet|chatafl|chatafl-cl1|chatafl-cl2|all) canon="$item" ;;
-            "")
-                continue
-                ;;
-            *)
-                echo "[ERROR] Unknown fuzzer: $item" >&2
-                echo "[ERROR] Known fuzzers: aflnet,chatafl,chatafl-cl1,chatafl-cl2,loopfuzz,stateafl,all" >&2
-                exit 2
-                ;;
-        esac
+        [[ -n "$item" ]] || continue
+        canon="${item,,}"
+        if [[ "$canon" != all ]] && ! matrix_is_registered_fuzzer "$canon"; then
+            echo "[ERROR] Unknown fuzzer: $item" >&2
+            echo "[ERROR] Known fuzzers: ${REGISTERED_FUZZERS[*]},all" >&2
+            exit 2
+        fi
         out="${out:+$out,}$canon"
     done
     if [[ -z "$out" ]]; then
@@ -84,24 +81,45 @@ normalize_fuzzer_list() {
 validate_target_list() {
     local raw="$1" item
     for item in $(echo "$raw" | tr ',' ' '); do
-        case "$item" in
-            lightftp|bftpd|proftpd|pure-ftpd|exim|live555|kamailio|forked-daapd|lighttpd1|mosquitto|mosquitto-v2.0.18|mosquitto-v2.1.2|all)
-                ;;
-            "")
-                continue
-                ;;
-            *)
-                echo "[ERROR] Unknown target: $item" >&2
-                echo "[ERROR] Known targets: lightftp,bftpd,proftpd,pure-ftpd,exim,live555,kamailio,forked-daapd,lighttpd1,mosquitto,mosquitto-v2.0.18,mosquitto-v2.1.2,all" >&2
-                exit 2
-                ;;
-        esac
+        [[ -n "$item" ]] || continue
+        [[ "$item" == all ]] || matrix_is_registered_target "$item" || {
+            echo "[ERROR] Unknown target: $item" >&2
+            echo "[ERROR] Known targets: ${REGISTERED_TARGETS[*]},all" >&2
+            exit 2
+        }
     done
 }
 
 validate_target_list "$TARGET_LIST"
 FUZZER_LIST="$(normalize_fuzzer_list "$FUZZER_LIST")" || exit $?
 export FUZZER_LIST
+
+declare -a SELECTED_TARGETS=() SELECTED_FUZZERS=()
+matrix_expand_selection targets "$TARGET_LIST" REGISTERED_TARGETS SELECTED_TARGETS || exit $?
+matrix_expand_selection fuzzers "$FUZZER_LIST" REGISTERED_FUZZERS SELECTED_FUZZERS || exit $?
+
+# The coverage wrapper uses the frame-ledger replayer for every structured
+# AFLNet corpus. Build it once before parallel workers start, so workers never
+# race while updating a shared host binary. This does not rebuild any fuzzer.
+if [[ "${CHATAFL_EXECUTION_MODE:-dev}" != image ]]; then
+    REPLAYER_SOURCE="${PROJECT_ROOT}/LoopFuzz"
+    # run_ablation.sh can launch several run_dev.sh parents at once.
+    exec 9>"/tmp/chatafl-coverage-replayer-$(id -u).lock" || exit 2
+    flock -x 9 || exit 2
+    if ! make -C "$REPLAYER_SOURCE" aflnet-replay; then
+        echo "[ERROR] Failed to build coverage replayer: $REPLAYER_SOURCE/aflnet-replay" >&2
+        exit 2
+    fi
+    REPLAYER_CAPABILITIES="$("${REPLAYER_SOURCE}/aflnet-replay" --capabilities)" || exit 2
+    for capability in loopfuzz-replay-frame-ledger-v1 peer-reset-after-input-end-v1 terminal-quit-reply-v6; do
+        if [[ " $REPLAYER_CAPABILITIES " != *" $capability "* ]]; then
+            echo "[ERROR] Coverage replayer is missing capability: $capability" >&2
+            exit 2
+        fi
+    done
+    flock -u 9
+    exec 9>&-
+fi
 
 # ── StateAFL 扩展钩子（开闭原则：不修改下方任何既有目标块）──────────────
 # StateAFL 与其他 fuzzer 的三个关键差异，由该钩子统一封装：
@@ -110,41 +128,29 @@ export FUZZER_LIST
 #   2) 种子：只认 4 字节长度前缀的 replayable 格式，通过 STATEAFL_INPUTS
 #      注入 common 层的 -e INPUTS（run.sh 支持 INPUTS 环境变量覆盖）；
 #   3) OPTIONS 逐目标镜像该目标的 loopfuzz 行，保证臂间可比。
-# 新增 StateAFL 目标 = 在 stateafl_target_config 加一行 + 构建对应镜像。
+# 新增 StateAFL 目标 = 在 matrix_targets.tsv 登记选项和种子目录 + 构建对应镜像。
 
 stateafl_target_config() {
-    # 输出 "<options>|<replay-seed-dir>"；TEST_TIMEOUT 在此展开（与目标块内联展开一致）
-    case "$1" in
-        proftpd)      echo "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+|in-ftp-replay" ;;
-        live555)      echo "-P RTSP -D 10000 -q 3 -s 3 -E -K -R -m none -t ${TEST_TIMEOUT}+|in-rtsp-replay" ;;
-        kamailio)     echo "-m none -P SIP -l 5061 -D 50000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+|in-sip-replay" ;;
-        # forked-daapd：StateAFL 探针下每次执行的启动（sqlite+avahi 初始化）在
-        # 多容器负载下可达 5-10 s，5 s 会把种子整批判超时并在 IPSM 初始化处
-        # 中止（见 afl-fuzz.c 的 stateafl-fix），故该臂使用 4 倍执行超时。
-        # 同时去掉 -E/-q/-s：该目标的网络 I/O 在未插桩的 libevent 内、且为多
-        # 线程目标，状态推断不可用（run.sh 会设置 STATEAFL_DISABLE_TRACER=1），
-        # 此臂按纯 coverage-guided 运行。
-        # 种子用 in-daap-single（整流合并为单条消息）：多消息 replay 种子在
-        # havoc 下 region 数剧烈波动，会触发 AFLNet 谱系 M2/M3 链表的
-        # use-after-free（fuzzer 崩溃；run.sh 的续跑循环兜底但占空比差）。
-        forked-daapd) echo "-P HTTP -D 200000 -m none -K -t $((TEST_TIMEOUT * 4))+|in-daap-single" ;;
-        *)            return 1 ;;
-    esac
+    local options inputs
+    options="$(matrix_target_value "$1" stateafl_options)" || return 1
+    inputs="$(matrix_target_value "$1" stateafl_inputs)" || return 1
+    [[ "$options" != - && "$inputs" != - ]] || return 1
+    options="${options//%T4%/$((TEST_TIMEOUT * 4))}"
+    options="${options//%T%/$TEST_TIMEOUT}"
+    printf '%s|%s\n' "$options" "$inputs"
 }
 
 stateafl_dispatch_one() {
     local target="$1" mode="$2" cfg opts inputs
-    # mode: "explicit"（用户点名 stateafl，缺镜像即报错）
-    #       "all"（FUZZER=all 的顺带运行，缺镜像告警跳过，不拖垮整批）
+    # Missing StateAFL assets always fail closed: an "all" campaign must not
+    # silently omit one of its four required fuzzers.
     if ! cfg="$(stateafl_target_config "$target")"; then
-        echo "[ERROR] StateAFL 暂不支持目标 ${target}：需先添加 Dockerfile-stateafl 并构建 ${target}-stateafl" >&2
-        [[ "$mode" == "explicit" ]] && exit 2
-        return 0
+        echo "[ERROR] StateAFL 暂不支持目标 ${target}" >&2
+        exit 2
     fi
     if ! docker image inspect "${target}-stateafl" >/dev/null 2>&1; then
-        echo "[WARN] 镜像 ${target}-stateafl 不存在，跳过 StateAFL（构建：对应 subject 目录内 docker build -f Dockerfile-stateafl -t ${target}-stateafl --build-arg MAKE_OPT=-j3 .）" >&2
-        [[ "$mode" == "explicit" ]] && exit 2
-        return 0
+        echo "[ERROR] missing StateAFL image ${target}-stateafl; build all original targets with: PFBENCH=$PFBENCH FORCE=0 $EXECUTION_DIR/profuzzbench_build_stateafl.sh" >&2
+        exit 2
     fi
     opts="${cfg%%|*}"
     inputs="${cfg##*|}"
@@ -161,13 +167,38 @@ stateafl_dispatch_one() {
 stateafl_dispatch() {
     local t="$1" mode="$2"
     if [[ "$t" == "all" ]]; then
-        for t in proftpd live555 kamailio forked-daapd; do
+        for t in "${STANDARD_TARGETS[@]}"; do
             stateafl_dispatch_one "$t" "$mode"
         done
     else
         stateafl_dispatch_one "$t" "$mode"
     fi
 }
+
+stateafl_preflight() {
+    local target cfg item explicitly_selected
+    for target in "${SELECTED_TARGETS[@]}"; do
+        if ! cfg="$(stateafl_target_config "$target")"; then
+            explicitly_selected=0
+            for item in $(echo "$TARGET_LIST" | tr ',' ' '); do
+                [[ "$item" == "$target" ]] && explicitly_selected=1
+            done
+            if ((explicitly_selected)); then
+                echo "[ERROR] StateAFL 暂不支持目标 ${target}" >&2
+                return 2
+            fi
+            continue
+        fi
+        if ! docker image inspect "${target}-stateafl" >/dev/null 2>&1; then
+            echo "[ERROR] missing StateAFL image ${target}-stateafl; build all original targets with: PFBENCH=$PFBENCH FORCE=0 $EXECUTION_DIR/profuzzbench_build_stateafl.sh" >&2
+            return 2
+        fi
+    done
+}
+
+if matrix_contains stateafl "${SELECTED_FUZZERS[@]}"; then
+    stateafl_preflight || exit $?
+fi
 
 
 echo
@@ -184,485 +215,57 @@ echo "# PROJECT_ROOT: ${PROJECT_ROOT}"
 echo "=========================================="
 echo
 
-for TARGET in $(echo $TARGET_LIST | sed "s/,/ /g")
-do
+dispatch_registered_one() {
+    local target="$1" fuzzer="$2" config options docker_name suffix inputs results_dir
+    if [[ "$fuzzer" == stateafl ]]; then
+        stateafl_dispatch_one "$target" explicit
+        return
+    fi
 
-    for FUZZER in $(echo $FUZZER_LIST | sed "s/,/ /g")
-    do
+    config="$(matrix_target_value "$target" docker_options)" || {
+        echo "[ERROR] no Docker options registered for $target" >&2
+        return 2
+    }
+    options="${config//%T4%/$((TEST_TIMEOUT * 4))}"
+    options="${options//%T%/$TEST_TIMEOUT}"
+    docker_name="$(matrix_fuzzer_value "$fuzzer" docker_name)" || return 2
+    suffix="$(matrix_fuzzer_value "$fuzzer" output_suffix)" || return 2
+    results_dir="${RESULTS_ROOT}/results-${target}_${TIMESTAMP}"
+    mkdir -p "$results_dir" || return 1
+    chown "${RESULT_OWNER}:${RESULT_GROUP}" "$results_dir" || return 1
+    profuzzbench_exec_common_dev.sh "$target" "$NUM_CONTAINERS" "$results_dir" "$docker_name" \
+        "out-${target}-${suffix}" "$options" "$TIMEOUT" "$SKIPCOUNT" &
+    EXEC_PIDS+=("$!")
+}
 
+echo
+echo "=========================================="
+echo "Volume挂载开发模式"
+echo "=========================================="
+echo "# NUM_CONTAINERS: ${NUM_CONTAINERS}"
+echo "# TIMEOUT: ${TIMEOUT} s"
+echo "# SKIPCOUNT: ${SKIPCOUNT}"
+echo "# TEST TIMEOUT: ${TEST_TIMEOUT} ms"
+echo "# TARGET LIST: ${TARGET_LIST}"
+echo "# FUZZER LIST: ${FUZZER_LIST}"
+echo "# PROJECT_ROOT: ${PROJECT_ROOT}"
+echo "=========================================="
+echo
+
+for TARGET in "${SELECTED_TARGETS[@]}"; do
+    for FUZZER in "${SELECTED_FUZZERS[@]}"; do
+        # Legacy MQTT images have no StateAFL instrumentation. Under an
+        # all-target/all-fuzzer request, omit only this unregistered pair;
+        # an explicit request was rejected by preflight above.
+        if [[ "$FUZZER" == stateafl ]] && ! stateafl_target_config "$TARGET" >/dev/null; then
+            continue
+        fi
         echo
         echo "***** RUNNING $FUZZER ON $TARGET (Volume Mode) *****"
         echo
-
-##### FTP #####
-
-        if [[ $TARGET == "lightftp" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-lightftp_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lightftp $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-lightftp-aflnet "-P FTP -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lightftp $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-lightftp-chatafl "-P FTP -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lightftp $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-lightftp-chatafl_cl1 "-P FTP -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lightftp $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-lightftp-chatafl_cl2 "-P FTP -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lightftp $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-lightftp-loopfuzz "-P FTP -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### BFTPD #####
-
-        if [[ $TARGET == "bftpd" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-bftpd_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh bftpd $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-bftpd-aflnet "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh bftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-bftpd-chatafl "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh bftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-bftpd-chatafl_cl1 "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh bftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-bftpd-chatafl_cl2 "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh bftpd $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-bftpd-loopfuzz "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### PROFTPD #####
-
-        if [[ $TARGET == "proftpd" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-proftpd_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh proftpd $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-proftpd-aflnet "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh proftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-proftpd-chatafl "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh proftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-proftpd-chatafl_cl1 "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh proftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-proftpd-chatafl_cl2 "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh proftpd $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-proftpd-loopfuzz "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### PURE-FTPD #####
-
-        if [[ $TARGET == "pure-ftpd" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-pure-ftpd_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh pure-ftpd $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-pure-ftpd-aflnet "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh pure-ftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-pure-ftpd-chatafl "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh pure-ftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-pure-ftpd-chatafl_cl1 "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh pure-ftpd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-pure-ftpd-chatafl_cl2 "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh pure-ftpd $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-pure-ftpd-loopfuzz "-m none -P FTP -D 10000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### SMTP #####
-
-        if [[ $TARGET == "exim" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-exim_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh exim $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-exim-aflnet "-P SMTP -D 10000 -q 3 -s 3 -E -K -W 100 -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh exim $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-exim-chatafl "-P SMTP -D 10000 -q 3 -s 3 -E -K -W 100 -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh exim $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-exim-chatafl_cl1 "-P SMTP -D 10000 -q 3 -s 3 -E -K -W 100 -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh exim $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-exim-chatafl_cl2 "-P SMTP -D 10000 -q 3 -s 3 -E -K -W 100 -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh exim $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-exim-loopfuzz "-P SMTP -D 10000 -q 3 -s 3 -E -K -W 100 -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### RTSP #####
-
-        if [[ $TARGET == "live555" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-live555_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh live555 $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-live555-aflnet "-P RTSP -D 10000 -q 3 -s 3 -E -K -R -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh live555 $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-live555-chatafl "-P RTSP -D 10000 -q 3 -s 3 -E -K -R -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh live555 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-live555-chatafl_cl1 "-P RTSP -D 10000 -q 3 -s 3 -E -K -R -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh live555 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-live555-chatafl_cl2 "-P RTSP -D 10000 -q 3 -s 3 -E -K -R -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh live555 $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-live555-loopfuzz "-P RTSP -D 10000 -q 3 -s 3 -E -K -R -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### SIP #####
-
-        if [[ $TARGET == "kamailio" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-kamailio_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh kamailio $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-kamailio-aflnet "-m none -P SIP -l 5061 -D 50000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh kamailio $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-kamailio-chatafl "-m none -P SIP -l 5061 -D 50000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh kamailio $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-kamailio-chatafl_cl1 "-m none -P SIP -l 5061 -D 50000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh kamailio $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-kamailio-chatafl_cl2 "-m none -P SIP -l 5061 -D 50000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh kamailio $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-kamailio-loopfuzz "-m none -P SIP -l 5061 -D 50000 -q 3 -s 3 -E -K -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### DAAP #####
-
-        # forked-daapd：每次执行的启动（sqlite+avahi 初始化+媒体库扫描）在
-        # 多容器负载下可达 5-10 s，5 s 超时会把种子整批判超时并在 dry run
-        # 处中止（2026-11-23 两批 36/36 复现；与下方 stateafl_target_config
-        # 同理，全部 fuzzer 臂统一 4 倍执行超时）。
-
-        if [[ $TARGET == "forked-daapd" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-forked-daapd_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh forked-daapd $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-forked-daapd-aflnet "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -t $((TEST_TIMEOUT * 4))+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh forked-daapd $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-forked-daapd-chatafl "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -t $((TEST_TIMEOUT * 4))+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh forked-daapd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-forked-daapd-chatafl_cl1 "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -t $((TEST_TIMEOUT * 4))+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh forked-daapd $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-forked-daapd-chatafl_cl2 "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -t $((TEST_TIMEOUT * 4))+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh forked-daapd $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-forked-daapd-loopfuzz "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -t $((TEST_TIMEOUT * 4))+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-##### HTTP #####
-
-        if [[ $TARGET == "lighttpd1" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-lighttpd1_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lighttpd1 $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-lighttpd1-aflnet "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -R -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lighttpd1 $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-lighttpd1-chatafl "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -R -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lighttpd1 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-lighttpd1-chatafl_cl1 "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -R -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lighttpd1 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-lighttpd1-chatafl_cl2 "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -R -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh lighttpd1 $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-lighttpd1-loopfuzz "-P HTTP -D 200000 -m none -q 3 -s 3 -E -K -R -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-
-##### MQTT #####
-
-        if [[ $TARGET == "mosquitto" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-mosquitto_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-mosquitto-aflnet "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-mosquitto-chatafl "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-mosquitto-chatafl_cl1 "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-mosquitto-chatafl_cl2 "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-mosquitto-loopfuzz "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-        if [[ $TARGET == "mosquitto-v2.0.18" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-mosquitto-v2.0.18_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.0.18 $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-mosquitto-v2.0.18-aflnet "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.0.18 $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-mosquitto-v2.0.18-chatafl "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.0.18 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-mosquitto-v2.0.18-chatafl_cl1 "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.0.18 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-mosquitto-v2.0.18-chatafl_cl2 "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.0.18 $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-mosquitto-v2.0.18-loopfuzz "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-        if [[ $TARGET == "mosquitto-v2.1.2" ]] || [[ $TARGET == "all" ]]
-        then
-
-            cd $PFBENCH
-            RESULTS_DIR="results-mosquitto-v2.1.2_${TIMESTAMP}"
-            RESULTS_DIR="${RESULTS_ROOT}/${RESULTS_DIR}"
-            mkdir -p "${RESULTS_DIR}"
-            chown "${RESULT_OWNER}:${RESULT_GROUP}" "${RESULTS_DIR}"
-
-            if [[ $FUZZER == "aflnet" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.1.2 $NUM_CONTAINERS ${RESULTS_DIR} aflnet out-mosquitto-v2.1.2-aflnet "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.1.2 $NUM_CONTAINERS ${RESULTS_DIR} chatafl out-mosquitto-v2.1.2-chatafl "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl1" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.1.2 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl1 out-mosquitto-v2.1.2-chatafl_cl1 "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "chatafl-cl2" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.1.2 $NUM_CONTAINERS ${RESULTS_DIR} chatafl-cl2 out-mosquitto-v2.1.2-chatafl_cl2 "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-            if [[ $FUZZER == "loopfuzz" ]] || [[ $FUZZER == "all" ]]
-            then
-                profuzzbench_exec_common_dev.sh mosquitto-v2.1.2 $NUM_CONTAINERS ${RESULTS_DIR} loopfuzz out-mosquitto-v2.1.2-loopfuzz "-P MQTT -D 10000 -q 3 -s 3 -E -K -m none -t ${TEST_TIMEOUT}+" $TIMEOUT $SKIPCOUNT & EXEC_PIDS+=("$!")
-            fi
-
-        fi
-
-        # ── StateAFL 通用分发钩子（开闭扩展点：唯一插入，不碰上方目标块）──
-        if [[ $FUZZER == "stateafl" ]] || [[ $FUZZER == "all" ]]; then
-            stateafl_dispatch "$TARGET" "$FUZZER"
-        fi
-
-        # Brief pause so background process startup messages print in order
-        # before the next fuzzer's messages begin (docker run -d returns in <1s)
-        sleep 2
-
+        dispatch_registered_one "$TARGET" "$FUZZER" || exit $?
+        sleep "${CHATAFL_DISPATCH_DELAY:-2}"
     done
-
 done
 
 # 等待所有后台任务完成（移到这里实现并行执行）
@@ -682,7 +285,8 @@ done
 
 RECOVERY_HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/recover_result_archives.sh"
 run_final_recovery_pass() {
-    local results_dir recovery_status
+    local results_dir recovery_status summary_tmp summary_script
+    summary_script="${PFBENCH}/scripts/analysis/run_summary.py"
     for results_dir in "${RESULTS_ROOT}"/results-*_"${TIMESTAMP}"; do
         [[ -d "$results_dir" ]] || continue
         if [[ ! -f "$RECOVERY_HELPER" ]]; then
@@ -693,6 +297,21 @@ run_final_recovery_pass() {
         else
             recovery_status=$?
             echo "[ERROR] Recovery pass failed for $results_dir (exit $recovery_status)" >&2
+            EXEC_FAIL=1
+        fi
+        if [[ -f "$summary_script" ]]; then
+            summary_tmp="${results_dir}/.run_summary.csv.tmp.$$"
+            if python3 "$summary_script" "$results_dir" --timeout-min "$((TIMEOUT / 60))" > "$summary_tmp"; then
+                fix_result_permissions "$summary_tmp"
+                mv -f -- "$summary_tmp" "${results_dir}/run_summary.csv"
+                fix_result_permissions "${results_dir}/run_summary.csv"
+            else
+                echo "[ERROR] Final run_summary generation failed for $results_dir" >&2
+                [[ ! -e "$summary_tmp" ]] || rm -f -- "$summary_tmp"
+                EXEC_FAIL=1
+            fi
+        else
+            echo "[ERROR] Summary generator missing: $summary_script" >&2
             EXEC_FAIL=1
         fi
         fix_result_permissions "$results_dir"

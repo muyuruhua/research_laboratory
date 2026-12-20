@@ -1,0 +1,51 @@
+[
+  {
+    "request": "<greeting>",
+    "response": [
+      "220 60baa9f945e1 ESMTP Exim 4.90_214-38e3d2dff Tue, 08 Dec 2026 15:42:51 +0000"
+    ]
+  },
+  {
+    "request": "EHLO localhost  ",
+    "response": [
+      "250-60baa9f945e1 Hello localhost [172.17.0.1]",
+      "250-SIZE 52428800",
+      "250-8BITMIME",
+      "250-PIPELINING",
+      "250-AUTH NTLM PLAIN",
+      "250-CHUNKING",
+      "250-PRDR",
+      "250 HELP"
+    ]
+  },
+  {
+    "request": "MAIL FROM:<fuzz@test.com> SIZE=1024  ",
+    "response": [
+      "250 OK"
+    ]
+  },
+  {
+    "request": "RCPT TO:<root@60baa9f945e1>  ",
+    "response": [
+      "250 Accepted"
+    ]
+  },
+  {
+    "request": "DATA  ",
+    "response": [
+      "354 Enter message, ending with \".\" on a line by itself"
+    ]
+  },
+  {
+    "request": ".",
+    "response": [
+      "250 OK id=1xaxL9-00000Y-SH"
+    ]
+  },
+  {
+    "request": "QUIT",
+    "response": [
+      "221 60baa9f945e1 closing connection"
+    ]
+  }
+]

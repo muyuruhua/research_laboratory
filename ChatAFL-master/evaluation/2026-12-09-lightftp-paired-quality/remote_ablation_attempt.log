@@ -1,0 +1,101 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║  批次启动时间戳: 20261209T000720
+║  本批身份:       timed-20261209T000720-200476
+║  结果目录模式:   ablation/results-lightftp_ablation_<label>_timed-20261209T000720-200476/
+╚══════════════════════════════════════════════════════════════╝
+
+
+[PREFLIGHT] System resource check:
+  Docker memory limit per fuzzer container: 6g
+  Host total/available memory: ~2015 GB / ~1884 GB, fuzz budget: 1511 GB (by actual usage)
+  Already-running containers: 0, actual usage ≈0 GB (caps NOT counted)
+  ✓ 本批次计划并发 6 组 × 1 run = 6 容器
+  SKIPCOUNT=100
+  Docker images required: lightftp (and brokers if MQTT)
+
+[CUSTOM] 已入队 1 组: q1a512
+========================================================
+  [ABLATION] 消融实验（批次执行）
+  目标: lightftp  每组重复: 1  时长: 15 min
+  预设: core  批次大小: 6 组/批
+  说明: 自定义消融组: q1a512
+  结果目录: /home/apulis-dev/code/research_laboratory/ChatAFL-master/ablation/results-lightftp_ablation_<label>_timed-20261209T000720-200476/
+========================================================
+
+  [ABLATION] 1 组已入队，分 1 批执行
+  [ABLATION] 实际最大并发: 1 组 × 1 容器/组 = 1 fuzzer 容器
+  [ABLATION] 估算总内存需求: ~9 GB (可用: ~1884 GB)
+  ✓ 内存充足，安全余量 ~1875 GB
+
+/home/apulis-dev/code/research_laboratory/ChatAFL-master/ChatAFL/chat-llm.c: In function ‘make_combination’:
+/home/apulis-dev/code/research_laboratory/ChatAFL-master/ChatAFL/chat-llm.c:1087:21: warning: assignment discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+ 1087 |         data[index] = kh_key(sequence,i);
+      |                     ^
+[LLM preflight] endpoint=http://127.0.0.1:8000/v1/chat/completions model=Qwen3-4B key_bytes=10 max_tokens=4096 top_p=1
+[LLM preflight] PASS
+[ChatAFL LLM preflight] PASS
+
+  [ABLATION] === 批次 1: 启动 0-0 / 1 组 === 
+[ABLATION] 已启动 q1a512 (PID=200559)
+  [ABLATION] 等待批次 1 完成...
+[ABLATION:q1a512] 启动 → ablation/results-lightftp_ablation_q1a512_timed-20261209T000720-200476/
+  HYP=1 NO_REF=0 NO_FRONT=0 NO_ADAPT=1 NO_SP=0 NO_ADM=0 MODE=gate PROV=1 SHADOW=1 ADM_LOG=1 THR=512 CAL=0 GAMMA=0.995 PROV_BUDGET=64
+[EXEC-SNAPSHOT] 固定执行脚本版本: /tmp/loopfuzz-exec-snapshot-200563.222Tyb
+[✓] KEY 已设置 (长度=10)
+
+╔══════════════════════════════════════════════════════════════╗
+║  结果目录时间戳: ablation_q1a512_timed-20261209T000720-200476
+║  预期结果路径:   benchmark/results-lightftp_ablation_q1a512_timed-20261209T000720-200476
+║  查找命令:       ls -d benchmark/results-lightftp_ablation_q1a512_timed-20261209T000720-200476
+╚══════════════════════════════════════════════════════════════╝
+
+
+==========================================
+Volume挂载开发模式
+==========================================
+# NUM_CONTAINERS: 1
+# TIMEOUT: 1380 s
+# SKIPCOUNT: 100
+# TEST TIMEOUT: 5000 ms
+# TARGET LIST: lightftp
+# FUZZER LIST: loopfuzz
+# PROJECT_ROOT: /home/apulis-dev/code/research_laboratory/ChatAFL-master/benchmark/..
+==========================================
+
+
+***** RUNNING loopfuzz ON lightftp (Volume Mode) *****
+
+
+LOOPFUZZ(lightftp): [DEV] Subject dir mounted: /home/apulis-dev/code/research_laboratory/ChatAFL-master/benchmark/../benchmark/subjects/FTP/LightFTP
+[RUN_IDENTITY] arm=out-lightftp-loopfuzz run=1 campaign=lf-4bde801002d71233fab3f299b5bc0fb8 rng=0x07fb612be8180e73
+/tmp/loopfuzz-exec-snapshot-200563.222Tyb/execution/profuzzbench_exec_common_dev.sh: line 1318: docker: command not found
+
+LOOPFUZZ(lightftp): [ERROR] Failed to start fuzz container run #1
+
+LOOPFUZZ(lightftp): Collecting results and save them to ../ablation/results-lightftp_ablation_q1a512_timed-20261209T000720-200476[]
+
+LOOPFUZZ(lightftp): [KEEP] 0 fuzz container(s) STOPPED but RETAINED for post-mortem:
+LOOPFUZZ(lightftp): [KEEP] remove them with:  docker rm -f 
+LOOPFUZZ(lightftp): [KEEP] or export CHATAFL_CLEAN_CONTAINERS=1 to auto-remove next time.
+
+LOOPFUZZ(lightftp): [WARN] No tarballs found in ../ablation/results-lightftp_ablation_q1a512_timed-20261209T000720-200476, skipping summary generation
+[ERROR] Background exec job (pid=200626) FAILED (exit=1)
+[]
+
+==========================================
+❌ Volume挂载模式测试完成（存在失败的 exec 任务，退出码=1）
+==========================================
+[ABLATION:q1a512] 失败 (run_dev.sh exit=1)
+[ABLATION] q1a512 失败 (exit=1)
+
+========================================================
+  [ABLATION] 预设 core 全部完成！
+  ⚠️  WARNING: 1 组子进程返回非零退出码，请检查日志
+  结果目录：
+results-lightftp_ablation_q1a512_timed-20261209T000720-200476
+========================================================
+
+[POSTRUN] Scanning for anomalies in ablation results...
+  ✓ results-lightftp_ablation_q1a512_timed-20261209T000720-200476: clean
+[POSTRUN] Diagnostics complete.

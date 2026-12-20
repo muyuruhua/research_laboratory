@@ -1,0 +1,26 @@
+[
+  {
+    "request": "<greeting>",
+    "response": "220 bftpd 5.3 at 172.17.0.2 ready."
+  },
+  {
+    "request": "USER oracle",
+    "response": "331 Password please."
+  },
+  {
+    "request": "PASS oraclepass",
+    "response": "230 User logged in."
+  },
+  {
+    "request": "PWD",
+    "response": "257 \"/\" is the current working directory."
+  },
+  {
+    "request": "TYPE I",
+    "response": "200 Transfer type changed to BINARY"
+  },
+  {
+    "request": "QUIT",
+    "response": "221 See you later..."
+  }
+]

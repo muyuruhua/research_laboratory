@@ -1,0 +1,138 @@
+[
+  {
+    "case": "grammar_FTP_4096",
+    "prompt": "For the FTP protocol, the USER client request template is:\nUSER: [\"USER <<VALUE>>\\r\\n\"]\nFollowing the same format above, for the FTP protocol, list ALL client request message templates (not just USER):",
+    "seconds": 36.2,
+    "ssh_returncode": 0,
+    "answer": "Certainly! Here is a list of **all standard FTP client request message templates** in the format you requested, following the `USER: [\"USER <<VALUE>>\\r\\n\"]` pattern:\n\n---\n\n### **FTP Client Request Templates**\n\n1. **USER**  \n   `USER: [\"USER <<VALUE>>\\r\\n\"]`\n\n2. **PASS**  \n   `PASS: [\"PASS <<VALUE>>\\r\\n\"]`\n\n3. **QUIT**  \n   `QUIT: [\"QUIT\\r\\n\"]`\n\n4. **LIST**  \n   `LIST: [\"LIST\\r\\n\"]`\n\n5. **SYST**  \n   `SYST: [\"SYST\\r\\n\"]`\n\n6. **STAT**  \n   `STAT: [\"STAT\\r\\n\"]`\n\n7. **NOOP**  \n   `NOOP: [\"NOOP\\r\\n\"]`\n\n8. **OPTS**  \n   `OPTS: [\"OPTS <<VALUE>>\\r\\n\"]`\n\n9. **PWD**  \n   `PWD: [\"PWD\\r\\n\"]`\n\n10. **CWD**  \n    `CWD: [\"CWD <<VALUE>>\\r\\n\"]`\n\n11. **CDUP**  \n    `CDUP: [\"CDUP\\r\\n\"]`\n\n12. **DELE**  \n    `DELE: [\"DELE <<VALUE>>\\r\\n\"]`\n\n13. **RMD**  \n    `RMD: [\"RMD <<VALUE>>\\r\\n\"]`\n\n14. **MKD**  \n    `MKD: [\"MKD <<VALUE>>\\r\\n\"]`\n\n15. **RNTO**  \n    `RNTO: [\"RNTO <<VALUE>>\\r\\n\"]`\n\n16. **RNTO**  \n    `RNTO: [\"RNTO <<VALUE>>\\r\\n\"]`\n\n17. **RNFR**  \n    `RNFR: [\"RNFR <<VALUE>>\\r\\n\"]`\n\n18. **RNTO**  \n    `RNTO: [\"RNTO <<VALUE>>\\r\\n\"]`\n\n19. **STOR**  \n    `STOR: [\"STOR <<VALUE>>\\r\\n\"]`\n\n20. **RETR**  \n    `RETR: [\"RETR <<VALUE>>\\r\\n\"]`\n\n21. **APPE**  \n    `APPE: [\"APPE <<VALUE>>\\r\\n\"]`\n\n22. **ABOR**  \n    `ABOR: [\"ABOR\\r\\n\"]`\n\n23. **TYPE**  \n    `TYPE: [\"TYPE <<VALUE>>\\r\\n\"]`\n\n24. **MODE**  \n    `MODE: [\"MODE <<VALUE>>\\r\\n\"]`\n\n25. **STRU**  \n    `STRU: [\"STRU <<VALUE>>\\r\\n\"]`\n\n26. **ALLO**  \n    `ALLO: [\"ALLO <<VALUE>>\\r\\n\"]`\n\n27. **REST**  \n    `REST: [\"REST <<VALUE>>\\r\\n\"]`\n\n28. **PASV**  \n    `PASV: [\"PASV\\r\\n\"]`\n\n29. **PORT**  \n    `PORT: [\"PORT <<VALUE>>\\r\\n\"]`\n\n30. **EPSV**  \n    `EPSV: [\"EPSV <<VALUE>>\\r\\n\"]`\n\n31. **EPRT**  \n    `EPRT: [\"EPRT <<VALUE>>\\r\\n\"]`\n\n32. **SYST**  \n    `SYST: [\"SYST\\r\\n\"]` (duplicate, but included for completeness)\n\n33. **MLSD**  \n    `MLSD: [\"MLSD\\r\\n\"]`\n\n34. **MLST**  \n    `MLST: [\"MLST <<VALUE>>\\r\\n\"]`\n\n35. **MLST**  \n    `MLST: [\"MLST <<VALUE>>\\r\\n\"]` (duplicate, but included for completeness)\n\n36. **SITE**  \n    `SITE: [\"SITE <<VALUE>>\\r\\n\"]`\n\n37. **HELP**  \n    `HELP: [\"HELP <<VALUE>>\\r\\n\"]`\n\n38. **LIST**  \n    `LIST: [\"LIST <<VALUE>>\\r\\n\"]` (with optional arguments)\n\n39. **NLST**  \n    `NLST: [\"NLST\\r\\n\"]`\n\n40. **SITE**  \n    `SITE: [\"SITE <<VALUE>>\\r\\n\"]` (duplicate, but included for completeness)\n\n---\n\n### Notes:\n- Some commands (like `LIST`, `DELE`, `STOR`, etc.) can take arguments.\n- The `<<VALUE>>` placeholder is for the actual value that would be sent in a real request.\n- The `\\r\\n` is the standard line ending for FTP.\n\nLet me know if you'd like the server response templates as well!",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 68,
+      "completion_tokens": 1018,
+      "total_tokens": 1086
+    },
+    "model": "Qwen3-4B"
+  },
+  {
+    "case": "grammar_SMTP_4096",
+    "prompt": "For the SMTP protocol, the EHLO client request template is:\nEHLO: [\"EHLO <<VALUE>>\\r\\n\"]\nFollowing the same format above, for the SMTP protocol, list ALL client request message templates (not just EHLO):",
+    "seconds": 18.3,
+    "ssh_returncode": 0,
+    "answer": "Certainly! Here is a list of **all standard client request message templates** for the **SMTP (Simple Mail Transfer Protocol)** protocol, following the format you provided (`[<command>]: [\"<command> <<VALUE>>\\r\\n\"]`):\n\n---\n\n### **SMTP Client Request Templates**\n\n1. **HELO** (or **EHLO**)\n   ```\n   HELO: [\"HELO <<VALUE>>\\r\\n\"]\n   EHLO: [\"EHLO <<VALUE>>\\r\\n\"]\n   ```\n\n2. **MAIL FROM**\n   ```\n   MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n   ```\n\n3. **RCPT TO**\n   ```\n   RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n   ```\n\n4. **DATA**\n   ```\n   DATA: [\"DATA\\r\\n\"]\n   ```\n\n5. **QUIT**\n   ```\n   QUIT: [\"QUIT\\r\\n\"]\n   ```\n\n6. **NOOP**\n   ```\n   NOOP: [\"NOOP\\r\\n\"]\n   ```\n\n7. **EXPN**\n   ```\n   EXPN: [\"EXPN <<VALUE>>\\r\\n\"]\n   ```\n\n8. **VRFY**\n   ```\n   VRFY: [\"VRFY <<VALUE>>\\r\\n\"]\n   ```\n\n9. **HELP**\n   ```\n   HELP: [\"HELP\\r\\n\"]\n   ```\n\n10. **MAIL FROM (with parameter)**\n    ```\n    MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n    ```\n\n11. **RCPT TO (with parameter)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n12. **AUTH**\n    ```\n    AUTH: [\"AUTH <<VALUE>>\\r\\n\"]\n    ```\n\n---\n\n### Notes:\n- `<<VALUE>>` is a placeholder for the actual value (e.g., `example.com`, `user@example.com`, etc.).\n- Some commands like `AUTH` may require additional parameters depending on the authentication method (e.g., `PLAIN`, `LOGIN`, etc.).\n- `HELO` and `EHLO` are used to identify the client to the server. `EHLO` is the more modern and recommended command.\n- `DATA` is used to send the actual email message after the `RCPT TO` command.\n\nLet me know if you'd like a version with explanations or examples!",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 72,
+      "completion_tokens": 507,
+      "total_tokens": 579
+    },
+    "model": "Qwen3-4B"
+  },
+  {
+    "case": "grammar_FTP_remaining",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": "For the FTP protocol, the USER client request template is:\nUSER: [\"USER <<VALUE>>\\r\\n\"]\nFollowing the same format above, for the FTP protocol, list ALL client request message templates (not just USER):"
+      },
+      {
+        "role": "assistant",
+        "content": "Certainly! Here is a list of **all standard FTP client request message templates** in the format you requested, following the `USER: [\"USER <<VALUE>>\\r\\n\"]` pattern:\n\n---\n\n### **FTP Client Request Templates**\n\n1. **USER**  \n   `USER: [\"USER <<VALUE>>\\r\\n\"]`\n\n2. **PASS**  \n   `PASS: [\"PASS <<VALUE>>\\r\\n\"]`\n\n3. **QUIT**  \n   `QUIT: [\"QUIT\\r\\n\"]`\n\n4. **LIST**  \n   `LIST: [\"LIST\\r\\n\"]`\n\n5. **SYST**  \n   `SYST: [\"SYST\\r\\n\"]`\n\n6. **STAT**  \n   `STAT: [\"STAT\\r\\n\"]`\n\n7. **NOOP**  \n   `NOOP: [\"NOOP\\r\\n\"]`\n\n8. **OPTS**  \n   `OPTS: [\"OPTS <<VALUE>>\\r\\n\"]`\n\n9. **PWD**  \n   `PWD: [\"PWD\\r\\n\"]`\n\n10. **CWD**  \n    `CWD: [\"CWD <<VALUE>>\\r\\n\"]`\n\n11. **CDUP**  \n    `CDUP: [\"CDUP\\r\\n\"]`\n\n12. **DELE**  \n    `DELE: [\"DELE <<VALUE>>\\r\\n\"]`\n\n13. **RMD**  \n    `RMD: [\"RMD <<VALUE>>\\r\\n\"]`\n\n14. **MKD**  \n    `MKD: [\"MKD <<VALUE>>\\r\\n\"]`\n\n15. **RNTO**  \n    `RNTO: [\"RNTO <<VALUE>>\\r\\n\"]`\n\n16. **RNTO**  \n    `RNTO: [\"RNTO <<VALUE>>\\r\\n\"]`\n\n17. **RNFR**  \n    `RNFR: [\"RNFR <<VALUE>>\\r\\n\"]`\n\n18. **RNTO**  \n    `RNTO: [\"RNTO <<VALUE>>\\r\\n\"]`\n\n19. **STOR**  \n    `STOR: [\"STOR <<VALUE>>\\r\\n\"]`\n\n20. **RETR**  \n    `RETR: [\"RETR <<VALUE>>\\r\\n\"]`\n\n21. **APPE**  \n    `APPE: [\"APPE <<VALUE>>\\r\\n\"]`\n\n22. **ABOR**  \n    `ABOR: [\"ABOR\\r\\n\"]`\n\n23. **TYPE**  \n    `TYPE: [\"TYPE <<VALUE>>\\r\\n\"]`\n\n24. **MODE**  \n    `MODE: [\"MODE <<VALUE>>\\r\\n\"]`\n\n25. **STRU**  \n    `STRU: [\"STRU <<VALUE>>\\r\\n\"]`\n\n26. **ALLO**  \n    `ALLO: [\"ALLO <<VALUE>>\\r\\n\"]`\n\n27. **REST**  \n    `REST: [\"REST <<VALUE>>\\r\\n\"]`\n\n28. **PASV**  \n    `PASV: [\"PASV\\r\\n\"]`\n\n29. **PORT**  \n    `PORT: [\"PORT <<VALUE>>\\r\\n\"]`\n\n30. **EPSV**  \n    `EPSV: [\"EPSV <<VALUE>>\\r\\n\"]`\n\n31. **EPRT**  \n    `EPRT: [\"EPRT <<VALUE>>\\r\\n\"]`\n\n32. **SYST**  \n    `SYST: [\"SYST\\r\\n\"]` (duplicate, but included for completeness)\n\n33. **MLSD**  \n    `MLSD: [\"MLSD\\r\\n\"]`\n\n34. **MLST**  \n    `MLST: [\"MLST <<VALUE>>\\r\\n\"]`\n\n35. **MLST**  \n    `MLST: [\"MLST <<VALUE>>\\r\\n\"]` (duplicate, but included for completeness)\n\n36. **SITE**  \n    `SITE: [\"SITE <<VALUE>>\\r\\n\"]`\n\n37. **HELP**  \n    `HELP: [\"HELP <<VALUE>>\\r\\n\"]`\n\n38. **LIST**  \n    `LIST: [\"LIST <<VALUE>>\\r\\n\"]` (with optional arguments)\n\n39. **NLST**  \n    `NLST: [\"NLST\\r\\n\"]`\n\n40. **SITE**  \n    `SITE: [\"SITE <<VALUE>>\\r\\n\"]` (duplicate, but included for completeness)\n\n---\n\n### Notes:\n- Some commands (like `LIST`, `DELE`, `STOR`, etc.) can take arguments.\n- The `<<VALUE>>` placeholder is for the actual value that would be sent in a real request.\n- The `\\r\\n` is the standard line ending for FTP.\n\nLet me know if you'd like the server response templates as well!"
+      },
+      {
+        "role": "user",
+        "content": "For the FTP protocol, other templates of client requests are:"
+      }
+    ],
+    "seconds": 44.5,
+    "ssh_returncode": 0,
+    "answer": "You're welcome! It seems you're looking for **additional or more detailed client request templates** for the FTP protocol. Here are **more comprehensive and accurate templates** for **FTP client requests**, including both **standard and extended commands** (like `MLST`, `MLSD`, `EPRT`, `EPSV`, etc.), along with their **syntax and structure**:\n\n---\n\n## ✅ **FTP Client Request Templates (with syntax)**\n\n### 1. **USER**\n```\nUSER <<VALUE>>\\r\\n\n```\n\n### 2. **PASS**\n```\nPASS <<VALUE>>\\r\\n\n```\n\n### 3. **QUIT**\n```\nQUIT\\r\\n\n```\n\n### 4. **LIST**\n```\nLIST [<<VALUE>>]\\r\\n\n```\n- `<<VALUE>>` can be:\n  - ` -l` (long listing)\n  - ` -a` (all files, including hidden)\n  - ` -r` (recursive)\n  - ` -d` (directories)\n  - ` -s` (sort)\n\n### 5. **SYST**\n```\nSYST\\r\\n\n```\n\n### 6. **STAT**\n```\nSTAT\\r\\n\n```\n\n### 7. **NOOP**\n```\nNOOP\\r\\n\n```\n\n### 8. **OPTS**\n```\nOPTS <<VALUE>>\\r\\n\n```\n- Example: `OPTS UTF8 ON`\n\n### 9. **PWD**\n```\nPWD\\r\\n\n```\n\n### 10. **CWD**\n```\nCWD <<VALUE>>\\r\\n\n```\n\n### 11. **CDUP**\n```\nCDUP\\r\\n\n```\n\n### 12. **DELE**\n```\nDELE <<VALUE>>\\r\\n\n```\n\n### 13. **RMD**\n```\nRMD <<VALUE>>\\r\\n\n```\n\n### 14. **MKD**\n```\nMKD <<VALUE>>\\r\\n\n```\n\n### 15. **RNFR**\n```\nRNFR <<VALUE>>\\r\\n\n```\n\n### 16. **RNTO**\n```\nRNTO <<VALUE>>\\r\\n\n```\n\n### 17. **STOR**\n```\nSTOR <<VALUE>>\\r\\n\n```\n\n### 18. **RETR**\n```\nRETR <<VALUE>>\\r\\n\n```\n\n### 19. **APPE**\n```\nAPPE <<VALUE>>\\r\\n\n```\n\n### 20. **ABOR**\n```\nABOR\\r\\n\n```\n\n### 21. **TYPE**\n```\nTYPE <<VALUE>>\\r\\n\n```\n- `I` (image), `L` (local), `A` (ascii), `E` (email), `S` (stream)\n\n### 22. **MODE**\n```\nMODE <<VALUE>>\\r\\n\n```\n- `S` (stream), `B` (block), `C` (character)\n\n### 23. **STRU**\n```\nSTRU <<VALUE>>\\r\\n\n```\n- `F` (file), `D` (directory), `S` (stream)\n\n### 24. **ALLO**\n```\nALLO <<VALUE>>\\r\\n\n```\n\n### 25. **REST**\n```\nREST <<VALUE>>\\r\\n\n```\n\n### 26. **PASV**\n```\nPASV\\r\\n\n```\n\n### 27. **PORT**\n```\nPORT <<VALUE>>\\r\\n\n```\n- Format: `PORT <host> <port>` (e.g., `PORT 192,168,1,1 12345`)\n\n### 28. **EPSV**\n```\nEPSV\\r\\n\n```\n\n### 29. **EPRT**\n```\nEPRT <<VALUE>>\\r\\n\n```\n- Example: `EPRT |1|192.168.1.1|56789|`\n\n### 30. **MLSD**\n```\nMLSD [<<VALUE>>]\\r\\n\n```\n\n### 31. **MLST**\n```\nMLST <<VALUE>>\\r\\n\n```\n\n### 32. **SITE**\n```\nSITE <<VALUE>>\\r\\n\n```\n- Used for extended commands (e.g., `SITE CHMOD 777 <<FILE>>`)\n\n### 33. **HELP**\n```\nHELP <<VALUE>>\\r\\n\n```\n\n### 34. **NLST**\n```\nNLST [<<VALUE>>]\\r\\n\n```\n\n---\n\n## 🔍 Summary of Key Patterns:\n\n| Command | Syntax | Notes |\n|--------|--------|-------|\n| `USER`, `PASS` | `<<VALUE>>\\r\\n` | Username/password |\n| `QUIT`, `NOOP`, `STAT`, `SYST` | `\\r\\n` | No arguments |\n| `LIST`, `NLST`, `MLSD`, `MLST`, `DELE`, `STOR`, `RETR`, `APPE` | `<<VALUE>>\\r\\n` | May have arguments |\n| `CWD`, `CDUP`, `MKD`, `RMD` | `<<VALUE>>\\r\\n` | Path names |\n| `PORT`, `PASV`, `EPRT`, `EPSV` | `<<VALUE>>\\r\\n` | Network parameters |\n| `TYPE`, `MODE`, `STRU` | `<<VALUE>>\\r\\n` | Data format settings |\n| `OPTS`, `SITE`, `HELP` | `<<VALUE>>\\r\\n` | Extended commands |\n\n---\n\nLet me know if you'd like the **server response templates** or **examples of real FTP commands**!",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 1103,
+      "completion_tokens": 1242,
+      "total_tokens": 2345
+    },
+    "model": "Qwen3-4B"
+  },
+  {
+    "case": "grammar_SMTP_remaining",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": "For the SMTP protocol, the EHLO client request template is:\nEHLO: [\"EHLO <<VALUE>>\\r\\n\"]\nFollowing the same format above, for the SMTP protocol, list ALL client request message templates (not just EHLO):"
+      },
+      {
+        "role": "assistant",
+        "content": "Certainly! Here is a list of **all standard client request message templates** for the **SMTP (Simple Mail Transfer Protocol)** protocol, following the format you provided (`[<command>]: [\"<command> <<VALUE>>\\r\\n\"]`):\n\n---\n\n### **SMTP Client Request Templates**\n\n1. **HELO** (or **EHLO**)\n   ```\n   HELO: [\"HELO <<VALUE>>\\r\\n\"]\n   EHLO: [\"EHLO <<VALUE>>\\r\\n\"]\n   ```\n\n2. **MAIL FROM**\n   ```\n   MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n   ```\n\n3. **RCPT TO**\n   ```\n   RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n   ```\n\n4. **DATA**\n   ```\n   DATA: [\"DATA\\r\\n\"]\n   ```\n\n5. **QUIT**\n   ```\n   QUIT: [\"QUIT\\r\\n\"]\n   ```\n\n6. **NOOP**\n   ```\n   NOOP: [\"NOOP\\r\\n\"]\n   ```\n\n7. **EXPN**\n   ```\n   EXPN: [\"EXPN <<VALUE>>\\r\\n\"]\n   ```\n\n8. **VRFY**\n   ```\n   VRFY: [\"VRFY <<VALUE>>\\r\\n\"]\n   ```\n\n9. **HELP**\n   ```\n   HELP: [\"HELP\\r\\n\"]\n   ```\n\n10. **MAIL FROM (with parameter)**\n    ```\n    MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n    ```\n\n11. **RCPT TO (with parameter)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n12. **AUTH**\n    ```\n    AUTH: [\"AUTH <<VALUE>>\\r\\n\"]\n    ```\n\n---\n\n### Notes:\n- `<<VALUE>>` is a placeholder for the actual value (e.g., `example.com`, `user@example.com`, etc.).\n- Some commands like `AUTH` may require additional parameters depending on the authentication method (e.g., `PLAIN`, `LOGIN`, etc.).\n- `HELO` and `EHLO` are used to identify the client to the server. `EHLO` is the more modern and recommended command.\n- `DATA` is used to send the actual email message after the `RCPT TO` command.\n\nLet me know if you'd like a version with explanations or examples!"
+      },
+      {
+        "role": "user",
+        "content": "For the SMTP protocol, other templates of client requests are:"
+      }
+    ],
+    "seconds": 32.8,
+    "ssh_returncode": 0,
+    "answer": "You're welcome! It seems you're looking for a **comprehensive list of all possible SMTP client request templates**, including **extended or less commonly used commands**. Here's an **updated and expanded list** of **all standard and extended SMTP client request templates**, following the same format:\n\n---\n\n### ✅ **SMTP Client Request Templates (All Standard and Extended)**\n\n1. **HELO**\n   ```\n   HELO: [\"HELO <<VALUE>>\\r\\n\"]\n   ```\n\n2. **EHLO**\n   ```\n   EHLO: [\"EHLO <<VALUE>>\\r\\n\"]\n   ```\n\n3. **MAIL FROM**\n   ```\n   MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n   ```\n\n4. **RCPT TO**\n   ```\n   RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n   ```\n\n5. **DATA**\n   ```\n   DATA: [\"DATA\\r\\n\"]\n   ```\n\n6. **QUIT**\n   ```\n   QUIT: [\"QUIT\\r\\n\"]\n   ```\n\n7. **NOOP**\n   ```\n   NOOP: [\"NOOP\\r\\n\"]\n   ```\n\n8. **EXPN**\n   ```\n   EXPN: [\"EXPN <<VALUE>>\\r\\n\"]\n   ```\n\n9. **VRFY**\n   ```\n   VRFY: [\"VRFY <<VALUE>>\\r\\n\"]\n   ```\n\n10. **HELP**\n    ```\n    HELP: [\"HELP\\r\\n\"]\n    ```\n\n11. **AUTH**\n    ```\n    AUTH: [\"AUTH <<VALUE>>\\r\\n\"]\n    ```\n\n12. **RCPT TO (with multiple recipients)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n13. **MAIL FROM (with parameter)**\n    ```\n    MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n    ```\n\n14. **RCPT TO (with multiple recipients)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n15. **MAIL FROM (with size limit)**\n    ```\n    MAIL FROM: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\n    ```\n\n16. **RCPT TO (with size limit)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n17. **RCPT TO (with multiple recipients)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n18. **DATA (with message body)**\n    ```\n    DATA: [\"DATA\\r\\n\"]\n    ```\n\n19. **DATA (with message body and end marker)**\n    ```\n    DATA: [\"DATA\\r\\n<<MESSAGE_BODY>>\\r\\n.\\r\\n\"]\n    ```\n\n20. **RCPT TO (with multiple recipients)**\n    ```\n    RCPT TO: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\n    ```\n\n---\n\n### 📌 Notes:\n- The `<<VALUE>>` placeholder represents the actual value, such as a domain name (`example.com`), email address (`user@example.com`), or other valid input.\n- The `DATA` command is used to send the actual message content, which is followed by a `.` on a new line to indicate the end of the message.\n- The `AUTH` command is used for authentication, and the value depends on the authentication method (e.g., `PLAIN`, `LOGIN`, `CRAM-MD5`).\n\n---\n\n### 🧩 Extended Commands (from RFC 821 and RFC 822):\n- **EXPN** – Expand a name (e.g., `EXPN user`).\n- **VRFY** – Verify a user (e.g., `VRFY user`).\n- **HELP** – Get help (e.g., `HELP`).\n- **NOOP** – No operation (e.g., `NOOP`).\n- **RCPT TO** – Recipient address (e.g., `RCPT TO: user@example.com`).\n- **MAIL FROM** – Sender address (e.g., `MAIL FROM: user@example.com`).\n- **DATA** – Send the message body.\n- **QUIT** – End the session.\n\n---\n\nLet me know if you'd like a version with **examples** or **explanations** for each command!",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 600,
+      "completion_tokens": 927,
+      "total_tokens": 1527
+    },
+    "model": "Qwen3-4B"
+  },
+  {
+    "case": "enrich_RTSP",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": "The following is one sequence of RTSP client requests:\nOPTIONS rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 1\r\n\r\n\n\nPlease add DESCRIBE, SETUP, PLAY client requests in the proper locations to maximize protocol state coverage.\n\nIMPORTANT: Output the COMPLETE modified request sequence in wire-ready format. Format: Each request includes: command URL RTSP/1.0, headers (CSeq, Transport, Session), and is terminated by a blank line (\\r\\n\\r\\n). Use CONCRETE values. Example CSeq: 1, Session: 12345678\n\nTips for coverage: try DESCRIBE+SETUP+PLAY+PAUSE+TEARDOWN, interleaved channel requests, OPTIONS probing and trigger invalid session IDs, malformed stream URIs, unsupported transport specs, bad CSeq.\n\nOutput ONLY the complete modified request sequence:"
+      }
+    ],
+    "seconds": 26.1,
+    "ssh_returncode": 0,
+    "answer": "OPTIONS rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 1\r\nTransport: RTP/AVP;unicast;address=127.0.0.1\r\n\\r\\n\\r\\n\r\n\r\nDESCRIBE rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 2\r\nSession: 12345678\r\n\\r\\n\\r\\n\r\n\r\nSETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 3\r\nTransport: RTP/AVP;unicast;address=127.0.0.1\r\nSession: 12345678\r\n\\r\\n\\r\\n\r\n\r\nPLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 4\r\nSession: 12345678\r\nRange: npt=0.000-\r\n\\r\\n\\r\\n\r\n\r\nPAUSE rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 5\r\nSession: 12345678\r\n\\r\\n\\r\\n\r\n\r\nTEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 6\r\nSession: 12345678\r\n\\r\\n\\r\\n\r\n\r\nOPTIONS rtsp://127.0.0.1:8554/invalidStream RTSP/1.0\r\nCSeq: 7\r\nTransport: RTP/AVP;unicast;address=127.0.0.1\r\n\\r\\n\\r\\n\r\n\r\nSETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 8\r\nTransport: RTP/AVP;multicast;address=224.0.0.1\r\nSession: 87654321\r\n\\r\\n\\r\\n\r\n\r\nPLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 9\r\nSession: 87654321\r\nRange: npt=0.000-\r\n\\r\\n\\r\\n\r\n\r\nSETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 10\r\nTransport: RTP/AVP;unicast;address=127.0.0.1\r\nSession: 12345678\r\n\\r\\n\\r\\n\r\n\r\nPLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 11\r\nSession: 12345678\r\nRange: npt=0.000-\r\n\\r\\n\\r\\n\r\n\r\nTEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 12\r\nSession: 12345678\r\n\\r\\n\\r\\n",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 220,
+      "completion_tokens": 733,
+      "total_tokens": 953
+    },
+    "model": "Qwen3-4B"
+  },
+  {
+    "case": "enrich_SMTP_valid_recipient",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": "The following is one sequence of SMTP client requests:\nEHLO localhost\r\n\n\nPlease add MAIL, RCPT, DATA, QUIT client requests in the proper locations to maximize protocol state coverage.\n\nIMPORTANT: Output the COMPLETE modified request sequence in wire-ready format. Format: One command per line, NO blank lines between commands. Do NOT write \\r\\n — just use normal line breaks. Use CONCRETE values — never <<USERNAME>> or <<VALUE>> placeholders. For DATA body: write body lines directly, end with a line containing only a dot (.). Example:\nEHLO fuzzer.test\nMAIL FROM:<fuzz@test.com> SIZE=1024\nRCPT TO:<root@60baa9f945e1>\nDATA\nFrom: fuzz@test.com\nSubject: test\n\nHello body\n.\n\nTips for coverage: try EHLO+MAIL+RCPT+DATA body+QUIT, AUTH LOGIN/PLAIN/GSSAPI/EXTERNAL, VRFY/EXPN probing, RSET+MAIL chains, BDAT chunked transfer, MAIL FROM with SIZE/BODY/ENVID/RET ESMTP params, RCPT TO with NOTIFY/ORCPT params, STARTTLS negotiation, DATA with MIME multipart bodies, oversized DATA content, multi-recipient sessions, NOOP+HELP+RSET keepalive and trigger malformed addresses (missing @, bare LF, null bytes in headers), oversized headers (8KB+), repeated RSET without EHLO, bare CR/LF in DATA, MAIL without RCPT, nested MIME boundaries, AUTH with invalid base64, BDAT with wrong chunk size, RCPT to non-existent local user.\n\nOutput ONLY the complete modified request sequence:"
+      }
+    ],
+    "seconds": 2.9,
+    "ssh_returncode": 0,
+    "answer": "EHLO localhost  \nMAIL FROM:<fuzz@test.com> SIZE=1024  \nRCPT TO:<root@60baa9f945e1>  \nDATA  \nFrom: fuzz@test.com  \nSubject: test  \n\nHello body  \n.  \nQUIT",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 369,
+      "completion_tokens": 57,
+      "total_tokens": 426
+    },
+    "model": "Qwen3-4B"
+  }
+]

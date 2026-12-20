@@ -65,6 +65,136 @@ set -euo pipefail
 
 MONITOR_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
+# Backend providers implement discover/outdir/read/tail/env/ipsm/target/fuzzer.
+# Add a provider script and register its name here; collectors and renderers
+# consume the common normalized row below.
+# Registered backend providers. Add provider functions below and append its name here.
+MONITOR_BACKENDS=(docker native)
+
+
+monitor_backend_docker_discover() {
+    local cid outdir target
+    command -v docker >/dev/null 2>&1 || return 0
+    while IFS= read -r cid; do
+        [[ -n "$cid" ]] || continue
+        outdir=$(monitor_backend_docker_outdir "$cid")
+        [[ -n "$outdir" ]] || continue
+        target=$(target_label "$outdir")
+        target_matches_filter "$target" && printf 'docker@%s\n' "$cid"
+    done < <(docker ps -q 2>/dev/null || true)
+}
+
+monitor_backend_docker_read() { docker exec "$1" cat "$2" 2>/dev/null; }
+monitor_backend_docker_tail() { docker exec "$1" tail -n "$3" "$2" 2>/dev/null; }
+monitor_backend_docker_env() {
+    docker exec "$1" bash -c 'cat /proc/1/environ 2>/dev/null | tr "\\0" "\\n" | grep "^CHATAFL_"' 2>/dev/null || true
+}
+monitor_backend_docker_ipsm() {
+    local nodes edges
+    nodes=$(docker exec "$1" grep -c '\[color=' "$2" 2>/dev/null) || true
+    edges=$(docker exec "$1" grep -c '\->' "$2" 2>/dev/null) || true
+    printf '%s %s\n' "${nodes:--}" "${edges:--}"
+}
+
+monitor_backend_native_discover() {
+    local root="${NATIVE_MONITOR_ROOT:-$MONITOR_SCRIPT_DIR/benchmark}" metadata result_dir outdir target
+    [[ -d "$root" ]] || return 0
+    while IFS= read -r metadata; do
+        result_dir=$(dirname "$metadata")
+        target=$(awk -F= '$1=="target" {print $2; exit}' "$metadata")
+        target=${target:-unknown}
+        for outdir in "$result_dir"/out-*; do
+            [[ -d "$outdir" ]] || continue
+            target=$(target_label "$outdir")
+            target=${target:-unknown}
+            target_matches_filter "$target" || continue
+            local run_status
+            if run_status=$(monitor_backend_native_run_status "$outdir" "$target"); then
+                [[ "$run_status" == running ]] || continue
+            else
+                # Older native results predate per-run status metadata.
+                monitor_backend_native_legacy_active "$outdir" || continue
+            fi
+            printf 'native@%s\n' "$outdir"
+        done
+    done < <(find "$root" -type f -name run-metadata.txt -print 2>/dev/null | sort)
+}
+
+monitor_backend_native_legacy_active() {
+    local outdir="$1" stale_after="${NATIVE_MONITOR_STALE_SEC:-180}" last_update now age
+    [[ -f "$outdir/fuzzer_stats" ]] || return 1
+    [[ "$stale_after" =~ ^[0-9]+$ ]] || stale_after=180
+    last_update=$(awk -F: '$1 ~ /^[[:space:]]*last_update[[:space:]]*$/ {
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+        print $2
+        exit
+    }' "$outdir/fuzzer_stats")
+    [[ "$last_update" =~ ^[0-9]+$ ]] || return 1
+    now=$(date +%s)
+    age=$((now - last_update))
+    (( age >= 0 && age <= stale_after ))
+}
+
+monitor_backend_native_run_status() {
+    local outdir="$1" target="$2" root outname archive status_file status
+    local status_target status_fuzzer
+    local -a roots=() candidates=()
+    outname=$(basename "$outdir")
+    roots+=("$(dirname "$outdir")" "$(dirname "$(dirname "$outdir")")")
+
+    # Current native matrix runs map each output directory to a status file
+    # through the result manifest.
+    for root in "${roots[@]}"; do
+        [[ -f "$root/.result_manifest.tsv" ]] || continue
+        # Matrix manifests store the logical output name; each replica is
+        # materialized as <logical-name>_<run-index>.
+        archive=$(awk -F '\t' -v out="$outname" \
+            '$6 == out || ($6 "_" $1) == out {print $7; exit}' \
+            "$root/.result_manifest.tsv")
+        [[ -n "$archive" ]] || continue
+        status_file="$root/.sample_status/$archive.status"
+        [[ -f "$status_file" ]] || continue
+        status=$(awk -F= '$1 == "status" {print $2; exit}' "$status_file")
+        [[ -n "$status" ]] || continue
+        printf '%s\n' "$status"
+        return 0
+    done
+
+    # Legacy native runs may have one status file but no matching manifest
+    # outdir. Use identity fields when present; accept a sole legacy record.
+    for root in "${roots[@]}"; do
+        candidates=()
+        for status_file in "$root"/.sample_status/*.status; do
+            [[ -f "$status_file" ]] || continue
+            status_target=$(awk -F= '$1 == "target" {print $2; exit}' "$status_file")
+            status_fuzzer=$(awk -F= '$1 == "fuzzer" {print $2; exit}' "$status_file")
+            [[ -z "$status_target" || "$status_target" == "$target" ]] || continue
+            [[ -z "$status_fuzzer" || "${status_fuzzer,,}" == "$(fuzzer_label "$outdir" | tr '[:upper:]' '[:lower:]')" ]] || continue
+            candidates+=("$status_file")
+        done
+        if [[ ${#candidates[@]} -eq 1 ]]; then
+            status=$(awk -F= '$1 == "status" {print $2; exit}' "${candidates[0]}")
+            if [[ -n "$status" ]]; then
+                printf '%s\n' "$status"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+monitor_backend_native_outdir() { printf '%s\n' "$1"; }
+monitor_backend_native_read() { cat -- "$2" 2>/dev/null; }
+monitor_backend_native_tail() { tail -n "$3" -- "$2" 2>/dev/null; }
+monitor_backend_native_env() { :; }
+monitor_backend_native_ipsm() {
+    local nodes edges
+    nodes=$(grep -c '\[color=' "$2" 2>/dev/null) || true
+    edges=$(grep -c '\->' "$2" 2>/dev/null) || true
+    printf '%s %s\n' "${nodes:--}" "${edges:--}"
+}
+
+
 # ─── 颜色 ───────────────────────────────────────────────────────────────────
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[0;33m'
 CYAN='\033[0;36m'; BOLD='\033[1m'; DIM='\033[2m'; RST='\033[0m'
@@ -135,6 +265,56 @@ fi
 #   三层: /home/ubuntu/experiments/<a>/<b>/out-<target>-<fuzzer>  (live555: live/testProgs/out-live555-*)
 #   四层: /home/ubuntu/experiments/<a>/<b>/<c>/out-<target>-<fuzzer> (lightftp: LightFTP/Source/Release/out-lightftp-*)
 detect_outdir() {
+    local key="$1" backend identity
+    if [[ "$key" == *@* ]]; then
+        backend="${key%%@*}"; identity="${key#*@}"
+    else
+        backend=docker; identity="$key"
+    fi
+    "monitor_backend_${backend}_outdir" "$identity"
+}
+
+monitor_provider_read() {
+    local key="$1" backend identity
+    if [[ "$key" == *@* ]]; then
+        backend="${key%%@*}"; identity="${key#*@}"
+    else
+        backend=docker; identity="$key"
+    fi
+    "monitor_backend_${backend}_read" "$identity" "$2"
+}
+
+monitor_provider_tail() {
+    local key="$1" backend identity
+    if [[ "$key" == *@* ]]; then
+        backend="${key%%@*}"; identity="${key#*@}"
+    else
+        backend=docker; identity="$key"
+    fi
+    "monitor_backend_${backend}_tail" "$identity" "$2" "${3:-1}"
+}
+
+monitor_provider_env() {
+    local key="$1" backend identity
+    if [[ "$key" == *@* ]]; then
+        backend="${key%%@*}"; identity="${key#*@}"
+    else
+        backend=docker; identity="$key"
+    fi
+    "monitor_backend_${backend}_env" "$identity" "$2"
+}
+
+monitor_provider_ipsm() {
+    local key="$1" backend identity
+    if [[ "$key" == *@* ]]; then
+        backend="${key%%@*}"; identity="${key#*@}"
+    else
+        backend=docker; identity="$key"
+    fi
+    "monitor_backend_${backend}_ipsm" "$identity" "$2"
+}
+
+monitor_backend_docker_outdir() {
     local cid="$1"
     docker exec "$cid" bash -c '
         d=$(ls -d /home/ubuntu/experiments/*/out-* 2>/dev/null | head -1)
@@ -161,10 +341,17 @@ detect_outdir() {
 # 方法: 从尾部匹配已知 fuzzer 后缀 (fuzzer 名用下划线, 不会与连字符冲突)
 fuzzer_label() {
     local outdir="$1"
+    local metadata value
+    for metadata in "$outdir/run-metadata.txt" "$(dirname "$outdir")/run-metadata.txt"; do
+        [[ -f "$metadata" ]] || continue
+        value=$(awk -F= '$1=="fuzzer" {print toupper($2); exit}' "$metadata")
+        if [[ -n "$value" ]]; then echo "$value"; return; fi
+    done
     local base rest
     base=$(basename "$outdir")
     rest="${base#out-}"          # 去掉 out- 前缀
-    if   [[ "$rest" == *-loopfuzz || "$rest" == *-LoopFuzz ]]; then echo "loopfuzz"
+    if   [[ "$rest" == *-stateafl ]]; then echo "STATEAFL"
+    elif [[ "$rest" == *-loopfuzz || "$rest" == *-LoopFuzz ]]; then echo "loopfuzz"
     elif [[ "$rest" == *-chatafl_cl1 ]]; then echo "CHATAFL-CL1"
     elif [[ "$rest" == *-chatafl_cl2 ]]; then echo "CHATAFL-CL2"
     elif [[ "$rest" == *-chatafl ]];     then echo "CHATAFL"
@@ -180,10 +367,17 @@ fuzzer_label() {
 # 方法: 去掉 out- 前缀后, 从尾部剥离已知 fuzzer 后缀, 剩余即为 target
 target_label() {
     local outdir="$1"
+    local metadata value
+    for metadata in "$outdir/run-metadata.txt" "$(dirname "$outdir")/run-metadata.txt"; do
+        [[ -f "$metadata" ]] || continue
+        value=$(awk -F= '$1=="target" {print $2; exit}' "$metadata")
+        if [[ -n "$value" ]]; then echo "$value"; return; fi
+    done
     local base rest
     base=$(basename "$outdir")
     rest="${base#out-}"
-    if   [[ "$rest" == *-loopfuzz ]]; then echo "${rest%-loopfuzz}"
+    if   [[ "$rest" == *-stateafl ]]; then echo "${rest%-stateafl}"
+    elif [[ "$rest" == *-loopfuzz ]]; then echo "${rest%-loopfuzz}"
     elif [[ "$rest" == *-LoopFuzz ]]; then echo "${rest%-LoopFuzz}"
     elif [[ "$rest" == *-chatafl_cl1 ]]; then echo "${rest%-chatafl_cl1}"
     elif [[ "$rest" == *-chatafl_cl2 ]]; then echo "${rest%-chatafl_cl2}"
@@ -350,10 +544,9 @@ resolve_ablation_label() {
 
 # 从 ipsm.dot 计算节点数和边数 (轻量: 只用 grep -c)
 get_ipsm_stats() {
-    local cid="$1" dot_path="$2"
+    local key="$1" dot_path="$2"
     local nodes edges
-    nodes=$(docker exec "$cid" grep -c '\[color=' "$dot_path" 2>/dev/null) || true
-    edges=$(docker exec "$cid" grep -c '\->' "$dot_path" 2>/dev/null) || true
+    read -r nodes edges < <(monitor_provider_ipsm "$key" "$dot_path" 2>/dev/null || true)
     nodes=${nodes:--}; edges=${edges:--}
     echo "${nodes} ${edges}"
 }
@@ -492,7 +685,8 @@ host_section_proc_docker() {
     local swap_used swap_total swap_used_pct process_count docker_running
     read -r _ _ _ swap_used swap_total swap_used_pct <<< "$(get_host_mem_stats)"
     process_count="$(ps -e --no-headers | wc -l | tr -d ' ')"
-    docker_running=$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')
+    docker_running=$(docker ps -q 2>/dev/null | wc -l | tr -d ' ' || true)
+    docker_running=${docker_running:-0}
     printf "  ${DIM}Proc:${RST} %-12s  ${DIM}Docker:${RST} %-12s  ${DIM}Swap:${RST} %s\n" \
         "$process_count" "${docker_running} running" \
         "${swap_used_pct}%  (${swap_used}/${swap_total} MB)"
@@ -565,36 +759,17 @@ target_matches_filter() {
 # ─── 发现所有运行中的模糊测试容器 ──────────────────────────────────────────
 
 discover_containers() {
-    local cids=()
-    local all_running
-    all_running=$(docker ps -q 2>/dev/null)
-    
-    if [[ -z "$all_running" ]]; then
-        echo ""
-        return
-    fi
-
-    for cid in $all_running; do
-        # 检查容器内是否有 out-* 目录 (即正在跑模糊测试)
-        local outdir
-        outdir=$(detect_outdir "$cid")
-        if [[ -n "$outdir" ]]; then
-            # 协议过滤
-            local t
-            t=$(target_label "$outdir")
-            if target_matches_filter "$t"; then
-                cids+=("$cid")
-            fi
-        fi
+    local provider
+    for provider in "${MONITOR_BACKENDS[@]}"; do
+        "monitor_backend_${provider}_discover" || true
     done
-    echo "${cids[*]:-}"
 }
 
 # Read only a bounded configuration tail; never scan per-execution ledgers on
 # every refresh. The host parser normalizes JSON booleans and ignores a partial
 # last line while keeping the last complete run configuration.
 monitor_read_run_config() {
-    docker exec "$1" tail -n 32 "$2/run-config.jsonl" 2>/dev/null |
+    monitor_provider_tail "$1" "$2/run-config.jsonl" 32 |
         python3 "$MONITOR_SCRIPT_DIR/scripts/monitor_run_config.py"
 }
 
@@ -618,7 +793,7 @@ collect_one() {
 
     # 读取 fuzzer_stats (只执行一次 docker exec, 批量 grep)
     local stats_blob
-    stats_blob=$(docker exec "$cid" cat "$stats_file" 2>/dev/null || echo "")
+    stats_blob=$(monitor_provider_read "$cid" "$stats_file" 2>/dev/null || echo "")
 
     # During grammar/enrichment startup LoopFuzz has written run-config but
     # not fuzzer_stats yet. Supplement missing identity fields with that
@@ -708,8 +883,8 @@ collect_one() {
 
     # Keep the legacy 14 fields on the first line; extensions use named keys.
     local env_flags env_snapshot env_extensions=""
-    env_snapshot=$(docker exec "$cid" bash -c '
-        env_vars=$(cat /proc/1/environ 2>/dev/null | tr "\0" "\n" | grep "^CHATAFL_")
+    env_snapshot=$(monitor_provider_env "$cid" "unused" | bash -c '
+        env_vars=$(cat)
         if [[ -z "$env_vars" ]]; then
             echo "NONE"
             exit 0
@@ -767,7 +942,7 @@ collect_one() {
 
     # plot_data 最后一行的时间戳 (用于判断是否还在活跃更新)
     local last_plot_ts
-    last_plot_ts=$(docker exec "$cid" tail -1 "${outdir}/plot_data" 2>/dev/null | awk -F',' '{print $1}' | tr -d '[:space:]' || true)
+    last_plot_ts=$(monitor_provider_tail "$cid" "${outdir}/plot_data" 1 2>/dev/null | awk -F',' '{print $1}' | tr -d '[:space:]' || true)
     local last_update_ago="?"
     if [[ -n "$last_plot_ts" && "$last_plot_ts" =~ ^[0-9]+$ ]]; then
         last_update_ago=$(( $(date +%s) - last_plot_ts ))
@@ -792,7 +967,7 @@ print_header() {
     
     echo ""
     echo -e "${BOLD}╔══════════════════════════════════════════════════════════════════════════════════╗${RST}"
-    echo -e "${BOLD}║  📊 Fuzzing Monitor — ${now}  (${count} containers, ${filter_info})${RST}"
+    echo -e "${BOLD}║  📊 Fuzzing Monitor — ${now}  (${count} runs, ${filter_info})${RST}"
     echo -e "${BOLD}╚══════════════════════════════════════════════════════════════════════════════════╝${RST}"
 }
 
@@ -800,7 +975,7 @@ print_table() {
     local -a data=("$@")
     
     if [[ ${#data[@]} -eq 0 ]]; then
-        echo -e "${RED}  No active fuzzing containers found.${RST}"
+        echo -e "${RED}  No fuzzing runs found.${RST}"
         return
     fi
 
@@ -829,7 +1004,7 @@ print_table() {
             echo ""
             echo -e "${CYAN}${BOLD}  ┌─ ${target^^} ────────────────────────────────────────────────────────────────────────────────────┐${RST}"
             printf "  ${DIM}%-14s %-12s %6s %8s %7s %6s %8s %5s %5s %5s %6s %6s %5s %-16s${RST}\n" \
-                "FUZZER" "CID" "T(min)" "Bitmap" "Paths" "Favrd" "Execs" "Exec/s" "Crash" "Hangs" "Nodes" "Edges" "Viola" "Ablation"
+                "FUZZER" "SOURCE" "T(min)" "Bitmap" "Paths" "Favrd" "Execs" "Exec/s" "Crash" "Hangs" "Nodes" "Edges" "Viola" "Ablation"
             echo -e "  ${DIM}$(printf '─%.0s' {1..135})${RST}"
         fi
 
@@ -837,6 +1012,7 @@ print_table() {
         local fc="$RST"
         case "$fuzzer" in
             loopfuzz) fc="$GREEN" ;;
+            STATEAFL) fc="$RED" ;;
             CHATAFL*)    fc="$YELLOW" ;;
             AFLNET)      fc="$CYAN" ;;
         esac
@@ -851,7 +1027,7 @@ print_table() {
         local viol_display="$viol_tot"
 
         printf "  ${fc}%-14s${RST} %-12s %6s %8s %7s %6s %8s %5s %5s %5s %6s %6s %5s %-16s  %s\n" \
-            "$fuzzer" "${cid:0:12}" "$runtime" "$bitmap" "$paths_total" "$paths_fav" \
+            "$fuzzer" "${cid%%@*}" "$runtime" "$bitmap" "$paths_total" "$paths_fav" \
             "$execs" "$execs_sec" "$crashes" "$hangs" "$nodes" "$edges" "$viol_display" "$ablation" "$alive_mark"
 
     done <<< "$sorted"
@@ -874,7 +1050,7 @@ print_table() {
     if [[ $has_mqtt_diff -eq 1 ]]; then
         echo -e "${BOLD}  🔬 MQTT Differential Fuzzing (multi-broker divergence):${RST}"
         printf "  ${DIM}%-14s %-12s %8s %8s %10s %10s${RST}\n" \
-            "FUZZER" "CID" "Obs" "Pos" "AvgSig" "LastSig"
+            "FUZZER" "SOURCE" "Obs" "Pos" "AvgSig" "LastSig"
         echo -e "  ${DIM}$(printf '─%.0s' {1..78})${RST}"
 
         while IFS='|' read -r cid target fuzzer runtime bitmap paths_total paths_fav execs execs_sec \
@@ -888,11 +1064,12 @@ print_table() {
             local fc="$RST"
             case "$fuzzer" in
                 loopfuzz) fc="$GREEN" ;;
+                STATEAFL) fc="$RED" ;;
                 CHATAFL*)    fc="$YELLOW" ;;
             esac
 
             printf "  ${fc}%-14s${RST} %-12s %8s %8s %10s %10s\n" \
-                "$fuzzer" "${cid:0:12}" "$mqtt_dobs" "$mqtt_dpos" "$mqtt_davg" "$mqtt_dlast"
+                "$fuzzer" "${cid%%@*}" "$mqtt_dobs" "$mqtt_dpos" "$mqtt_davg" "$mqtt_dlast"
         done <<< "$sorted"
         echo ""
     fi
@@ -913,7 +1090,7 @@ print_table() {
     if [[ $has_llm -eq 1 ]]; then
         echo -e "${BOLD}  🤖 LLM / Token Cost (gpt-4o-mini: \$0.15/1M prompt, \$0.60/1M compl):${RST}"
         printf "  ${DIM}%-14s %-14s %-12s %8s %11s %11s %9s %8s %11s %8s %8s %7s${RST}\n" \
-            "FUZZER" "Protocol" "CID" "LLM#" "Prompt_Tok" "Compl_Tok" "Cost(\$)" "\$/24h" "Tok/24h" "Plateau" "Fitness" "Src"
+            "FUZZER" "Protocol" "SOURCE" "LLM#" "Prompt_Tok" "Compl_Tok" "Cost(\$)" "\$/24h" "Tok/24h" "Plateau" "Fitness" "Src"
         echo -e "  ${DIM}$(printf '─%.0s' {1..138})${RST}"
 
         while IFS='|' read -r cid target fuzzer runtime bitmap paths_total paths_fav execs execs_sec \
@@ -927,6 +1104,7 @@ print_table() {
             local fc="$RST"
             case "$fuzzer" in
                 loopfuzz) fc="$GREEN" ;;
+                STATEAFL) fc="$RED" ;;
                 CHATAFL*)    fc="$YELLOW" ;;
             esac
 
@@ -941,7 +1119,7 @@ print_table() {
             fi
 
             printf "  ${fc}%-14s${RST} %-14s %-12s %8s %11s %11s %9s %8s %11s %8s %8s %7s\n" \
-                "$fuzzer" "$target" "${cid:0:12}" "$llm_calls" "$llm_ptok" "$llm_ctok" \
+                "$fuzzer" "$target" "${cid%%@*}" "$llm_calls" "$llm_ptok" "$llm_ctok" \
                 "$_cost_usd" "$_cost_per_24h" "$_tok_per_24h" "$plat_calls" "$hyp_fit" "${token_source:--}"
 
         done <<< "$sorted"
@@ -1059,7 +1237,7 @@ write_csv() {
         local _csv_vtot="${viol_tot:--}"
         local _csv_ora="${ora_uviol:--}"
 
-        echo "${ts},${human_ts},${cid:0:12},${target},${fuzzer},${runtime},${bval},${paths_total},${paths_fav},${execs},${execs_sec},${crashes},${hangs},${cycles},${pending},${stab_val},${nodes},${edges},${plat_calls:-},${llm_calls:-},${llm_ptok:-},${llm_ctok:-},${hyp_cnt:-},${hyp_fit:-},${plat_thresh:-},${_csv_cost},${_csv_ptok24},${_csv_ctok24},${_csv_cost24},${token_source:-},${_csv_ora},${_csv_vtot},${mqtt_dobs:-0},${mqtt_dpos:-0},${mqtt_davg:-0},${mqtt_dlast:-0},${ablation:-\"?\"}" \
+        echo "${ts},${human_ts},${cid%%@*},${target},${fuzzer},${runtime},${bval},${paths_total},${paths_fav},${execs},${execs_sec},${crashes},${hangs},${cycles},${pending},${stab_val},${nodes},${edges},${plat_calls:-},${llm_calls:-},${llm_ptok:-},${llm_ctok:-},${hyp_cnt:-},${hyp_fit:-},${plat_thresh:-},${_csv_cost},${_csv_ptok24},${_csv_ctok24},${_csv_cost24},${token_source:-},${_csv_ora},${_csv_vtot},${mqtt_dobs:-0},${mqtt_dpos:-0},${mqtt_davg:-0},${mqtt_dlast:-0},${ablation:-\"?\"}" \
             >> "$csv_file"
     done
 
@@ -1071,14 +1249,14 @@ write_csv() {
 main() {
     local filter_msg="all protocols"
     [[ -n "$FILTER" ]] && filter_msg="filter: $FILTER"
-    echo -e "${BOLD}🔍 Discovering fuzzing containers (${filter_msg})...${RST}"
+    echo -e "${BOLD}🔍 Discovering fuzzing runs (${filter_msg})...${RST}"
     
     while true; do
         local container_list
         container_list=$(discover_containers)
 
         if [[ -z "$container_list" ]]; then
-            echo -e "${RED}No running fuzzing containers found for [${filter_msg}]. Waiting...${RST}"
+            echo -e "${RED}No fuzzing runs found for [${filter_msg}]. Waiting...${RST}"
             if [[ $ONCE -eq 1 ]]; then exit 1; fi
             sleep "$INTERVAL"
             continue
@@ -1139,7 +1317,7 @@ mech_collect_one() {
     outdir=$(detect_outdir "$cid")
     [[ -n "$outdir" ]] || return 1
     [[ "$(fuzzer_label "$outdir")" == "loopfuzz" ]] || return 1
-    stats_blob=$(docker exec "$cid" cat "$outdir/fuzzer_stats" 2>/dev/null || true)
+    stats_blob=$(monitor_provider_read "$cid" "$outdir/fuzzer_stats" 2>/dev/null || true)
     config_blob=$(monitor_read_run_config "$cid" "$outdir" || true)
     stats_blob="${stats_blob}${stats_blob:+$'\n'}${config_blob}"
     local -a values=("$(target_label "$outdir")")

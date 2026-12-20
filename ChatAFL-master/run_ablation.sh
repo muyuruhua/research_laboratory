@@ -68,6 +68,14 @@ TARGET="${REMAINING_ARGS[0]:-live555}"
 RUNS="${REMAINING_ARGS[1]:-5}"
 TIMEOUT="${REMAINING_ARGS[2]:-1470}"
 PRESET="${REMAINING_ARGS[3]:-${ABLATION_PRESET:-core}}"
+ABLATION_FUZZER="${ABLATION_FUZZER:-loopfuzz}"
+case "$ABLATION_FUZZER" in
+  loopfuzz|LoopFuzz) ABLATION_FUZZER=loopfuzz ;;
+  *)
+  echo "[ERROR] run_ablation.sh is only for LoopFuzz; use run.sh or run_dev.sh for other fuzzers" >&2
+  exit 2
+  ;;
+esac
 
 # ── 新格式兼容（ABLATION_GUIDE.md 文档格式）──────────────────────
 # 支持 <runs> <minutes> <target> custom <arms>（指南新格式）
@@ -115,8 +123,18 @@ if [[ ! "$CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC" =~ ^[1-9][0-9]*$ ]] ||
   exit 2
 fi
 export CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC
-WALLCLOCK_STARTUP_MIN=$(((CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC + 59) / 60))
+WALLCLOCK_STARTUP_MIN="${ABLATION_WALLCLOCK_STARTUP_ALLOWANCE_MIN:-$(((CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC + 59) / 60))}"
+if [[ ! "$WALLCLOCK_STARTUP_MIN" =~ ^[1-9][0-9]*$ ]] ||
+   (( WALLCLOCK_STARTUP_MIN > 10080 )); then
+  echo "[ERROR] ABLATION_WALLCLOCK_STARTUP_ALLOWANCE_MIN must be an integer in [1, 10080]" >&2
+  exit 2
+fi
 WALLCLOCK_SHUTDOWN_MARGIN_MIN=2
+WALLCLOCK_OUTER_TIMEOUT_MIN=$((TIMEOUT + WALLCLOCK_STARTUP_MIN + WALLCLOCK_SHUTDOWN_MARGIN_MIN))
+if [[ "$ABLATION_STOP_MODE" == wallclock ]]; then
+  printf '[RUN_BUDGET] campaign_min=%s startup_allowance_min=%s outer_timeout_min=%s\n' \
+    "$TIMEOUT" "$WALLCLOCK_STARTUP_MIN" "$WALLCLOCK_OUTER_TIMEOUT_MIN"
+fi
 Q1_COMMON_CALL_BUDGET="${Q1_COMMON_CALL_BUDGET:-${ABLATION_CALL_BUDGET_OVERRIDE:-}}"
 if [[ -n "$Q1_COMMON_CALL_BUDGET" ]]; then
   if [[ ! "$Q1_COMMON_CALL_BUDGET" =~ ^(0|[1-9][0-9]*)$ ]] ||
@@ -393,7 +411,7 @@ run_queued_groups() {
         # 会从父环境静漏进名义臂。改为模式清扫：unset 所有 CHATAFL_*，
         # 仅保留跨臂基础设施允许清单（网关/mock/超时/token，对全部臂公平）。
         # 臂专属变量在清扫之后由组规格重新 export，因此顺序保证语义。
-        local _iso_v _iso_allow=" CHATAFL_MOCK_LLM CHATAFL_LLM_BASE CHATAFL_NO_LLM CHATAFL_LLM_TOTAL_CALL_CAP CHATAFL_TOKEN_CAP CHATAFL_MAX_TOKENS CHATAFL_LLM_TIMEOUT_MS CHATAFL_LLM_CONNECT_TIMEOUT CHATAFL_ENRICH_TIMEOUT CHATAFL_LLM_MODEL CHATAFL_EVENT_LOG CHATAFL_EXECUTION_LOG CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC "
+        local _iso_v _iso_allow=" CHATAFL_MOCK_LLM CHATAFL_LLM_BASE CHATAFL_NO_LLM CHATAFL_LLM_TOTAL_CALL_CAP CHATAFL_TOKEN_CAP CHATAFL_MAX_TOKENS CHATAFL_LLM_TIMEOUT_MS CHATAFL_LLM_LOW_SPEED_TIME_SEC CHATAFL_LLM_CONNECT_TIMEOUT CHATAFL_ENRICH_TIMEOUT CHATAFL_LLM_MODEL CHATAFL_EVENT_LOG CHATAFL_EXECUTION_LOG CHATAFL_CAMPAIGN_STARTUP_TIMEOUT_SEC "
         while IFS= read -r _iso_v; do
           [[ -z "$_iso_v" ]] && continue
           [[ "$_iso_allow" == *" $_iso_v "* ]] && continue
@@ -437,8 +455,8 @@ run_queued_groups() {
         cd "$BASE_DIR" || exit 1
         run_timeout="$TIMEOUT"
         [[ "$ABLATION_STOP_MODE" == "wallclock" ]] && \
-          run_timeout=$((TIMEOUT + WALLCLOCK_STARTUP_MIN + WALLCLOCK_SHUTDOWN_MARGIN_MIN))
-        ./run_dev.sh "$RUNS" "$run_timeout" "$TARGET" loopfuzz
+          run_timeout="$WALLCLOCK_OUTER_TIMEOUT_MIN"
+        ./run_dev.sh "$RUNS" "$run_timeout" "$TARGET" "$ABLATION_FUZZER"
         rc=$?
         if [[ $rc -ne 0 ]]; then
           echo "[ABLATION:${label}] 失败 (run_dev.sh exit=${rc})"
@@ -493,6 +511,7 @@ launch_custom_groups() {
     local arm_thr=8
     [[ "$name" == *512 ]] && arm_thr=512
     case "$name" in
+
       pvstop1|salvage1|nollm1|wrapgate1|native1|calibrated1|cal_ewma1|cal_run_rate1|q1a1|q1b1|q1c1|q1d1|ordmatch1) arm_thr=1 ;;
     esac
     case "$name" in
@@ -1293,6 +1312,7 @@ fi
 echo "========================================================"
 echo "  [ABLATION] 消融实验（批次执行）"
 echo "  目标: ${TARGET}  每组重复: ${RUNS}  时长: ${TIMEOUT} min"
+echo "  fuzzer=${ABLATION_FUZZER}  backend=${EXECUTION_BACKEND:-docker}"
 echo "  预设: ${PRESET}  批次大小: ${ABLATION_PARALLEL} 组/批"
 echo "  说明: ${PRESET_DESC}"
 echo "  结果目录: ${RESULTS_BASE_DIR}/results-${TARGET}_ablation_<label>_${ABLATION_BATCH_ID}/"
@@ -1319,14 +1339,14 @@ if [[ "${CHATAFL_NO_LLM:-0}" != "1" ]]; then
     break
   done
 fi
-if [[ "$TARGET" == "forked-daapd" && "$CHATAFL_MOCK_LLM" != "1" &&
+if [[ "$TARGET" == "forked-daapd" && "$ABLATION_FUZZER" == loopfuzz && "$CHATAFL_MOCK_LLM" != "1" &&
       "${ABLATION_DRY_RUN:-0}" != "1" && "${SKIP_LOOPFUZZ_REBUILD:-0}" == "1" ]]; then
   echo "[ERROR] live DAAP LoopFuzz requires rebuilding current source (SKIP_LOOPFUZZ_REBUILD=1) before LLM preflight" >&2
   exit 2
 fi
 # The host LLM preflight sends a real request. Match the container's live DAAP
 # cap requirement before reaching that probe; pure no-LLM batches need neither.
-if [[ "$TARGET" == "forked-daapd" && "$CHATAFL_MOCK_LLM" != "1" &&
+if [[ "$TARGET" == "forked-daapd" && "$ABLATION_FUZZER" == loopfuzz && "$CHATAFL_MOCK_LLM" != "1" &&
       "${ABLATION_DRY_RUN:-0}" != "1" && "$LIVE_LLM_GROUPS" == "1" &&
       ! "${CHATAFL_LLM_TOTAL_CALL_CAP:-}" =~ ^[1-9][0-9]*$ ]]; then
   echo "[ERROR] live DAAP LoopFuzz requires positive CHATAFL_LLM_TOTAL_CALL_CAP before LLM preflight" >&2
@@ -1396,7 +1416,7 @@ done
 # archives, a date glob or a successful launcher exit for complete evidence.
 # Legacy/mock batches retain their separate audit workflows.
 _timed_audit_default=0
-if [[ "$ABLATION_STOP_MODE" == "wallclock" && "$CHATAFL_MOCK_LLM" == "0" &&
+if [[ "$ABLATION_FUZZER" == loopfuzz && "$ABLATION_STOP_MODE" == "wallclock" && "$CHATAFL_MOCK_LLM" == "0" &&
       "$RUNS" == "3" && -n "$CUSTOM_GROUPS" ]]; then
   _timed_audit_default=1
   case "$TARGET" in

@@ -1,0 +1,7 @@
+# name|output_suffix|docker_name|capability
+aflnet|aflnet|aflnet|standard
+chatafl|chatafl|chatafl|standard
+loopfuzz|loopfuzz|loopfuzz|rebuild-source
+stateafl|stateafl|stateafl|instrumented-image
+chatafl-cl1|chatafl_cl1|chatafl-cl1|legacy-variant
+chatafl-cl2|chatafl_cl2|chatafl-cl2|legacy-variant

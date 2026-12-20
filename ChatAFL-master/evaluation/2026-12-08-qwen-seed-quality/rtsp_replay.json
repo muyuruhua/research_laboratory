@@ -1,0 +1,209 @@
+[
+  {
+    "index": 0,
+    "bytes": 108,
+    "request_head": "OPTIONS rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 1\r\nTransport: RTP/AVP;unicast;add",
+    "response_statuses": [
+      "RTSP/1.0 210 OK"
+    ],
+    "response_head": "RTSP/1.0 210 OK\r\nCSeq: 1\r\nDate: Tue, Dec 08 2026 15:03:57 GMT\r\nPublic: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 1,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:57 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 2,
+    "bytes": 82,
+    "request_head": "DESCRIBE rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 2\r\nSession: 12345678\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 404 Stream Not Found"
+    ],
+    "response_head": "RTSP/1.0 404 Stream Not Found\r\nCSeq: 2\r\nDate: Tue, Dec 08 2026 15:03:57 GMT\r\n\r\n"
+  },
+  {
+    "index": 3,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 4,
+    "bytes": 125,
+    "request_head": "SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 3\r\nTransport: RTP/AVP;unicast;addre",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 3\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 5,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 6,
+    "bytes": 97,
+    "request_head": "PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 4\r\nSession: 12345678\r\nRange: npt=0.0",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 4\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 7,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 8,
+    "bytes": 79,
+    "request_head": "PAUSE rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 5\r\nSession: 12345678\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 5\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 9,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 10,
+    "bytes": 82,
+    "request_head": "TEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 6\r\nSession: 12345678\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 6\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 11,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 12,
+    "bytes": 111,
+    "request_head": "OPTIONS rtsp://127.0.0.1:8554/invalidStream RTSP/1.0\r\nCSeq: 7\r\nTransport: RTP/AVP;unicast;",
+    "response_statuses": [
+      "RTSP/1.0 210 OK"
+    ],
+    "response_head": "RTSP/1.0 210 OK\r\nCSeq: 7\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nPublic: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 13,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 14,
+    "bytes": 127,
+    "request_head": "SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 8\r\nTransport: RTP/AVP;multicast;add",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 8\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 15,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 16,
+    "bytes": 97,
+    "request_head": "PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 9\r\nSession: 87654321\r\nRange: npt=0.0",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 9\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 17,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 18,
+    "bytes": 126,
+    "request_head": "SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 10\r\nTransport: RTP/AVP;unicast;addr",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 10\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 19,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 20,
+    "bytes": 98,
+    "request_head": "PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 11\r\nSession: 12345678\r\nRange: npt=0.",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 11\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  },
+  {
+    "index": 21,
+    "bytes": 6,
+    "request_head": "\r\n\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 400 Bad Request"
+    ],
+    "response_head": "RTSP/1.0 400 Bad Request\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\nAllow: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, GET_PARAMETER, SET_PARAMETER\r\n\r\n"
+  },
+  {
+    "index": 22,
+    "bytes": 83,
+    "request_head": "TEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0\r\nCSeq: 12\r\nSession: 12345678\r\n\r\n",
+    "response_statuses": [
+      "RTSP/1.0 454 Session Not Found"
+    ],
+    "response_head": "RTSP/1.0 454 Session Not Found\r\nCSeq: 12\r\nDate: Tue, Dec 08 2026 15:03:58 GMT\r\n\r\n"
+  }
+]

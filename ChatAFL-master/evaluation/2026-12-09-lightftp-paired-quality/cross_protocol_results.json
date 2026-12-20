@@ -1,0 +1,12 @@
+[
+  {
+    "case": "enrich_RTSP",
+    "answer": "OPTIONS rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 1\nTransport: RTP/AVP;unicast;client_port=5000-5001\nSession: 12345678\n\\r\\n\\r\\n\n\nDESCRIBE rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 2\nSession: 12345678\n\\r\\n\\r\\n\n\nSETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 3\nTransport: RTP/AVP;unicast;client_port=5000-5001\nSession: 12345678\n\\r\\n\\r\\n\n\nPLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 4\nSession: 12345678\n\\r\\n\\r\\n\n\nPAUSE rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 5\nSession: 12345678\n\\r\\n\\r\\n\n\nTEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 6\nSession: 12345678\n\\r\\n\\r\\n\n\nOPTIONS rtsp://127.0.0.1:8554/invalidStream RTSP/1.0\nCSeq: 7\nTransport: RTP/AVP;unicast;client_port=5000-5001\nSession: 12345678\n\\r\\n\\r\\n\n\nSETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 8\nTransport: RTP/AVP;unicast;client_port=5000-5001\nSession: 87654321\n\\r\\n\\r\\n\n\nPLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 9\nSession: 12345678\n\\r\\n\\r\\n\n\nSETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 10\nTransport: rtp/avp;unicast;client_port=5000-5001\nSession: 12345678\n\\r\\n\\r\\n\n\nDESCRIBE rtsp://127.0.0.1:8554/testStream RTSP/1.0\nCSeq: 11\nSession: 12345678\n\\r\\n\\r\\n",
+    "finish_reason": "stop"
+  },
+  {
+    "case": "enrich_SMTP_valid_recipient",
+    "answer": "EHLO localhost\nMAIL FROM:<fuzz@test.com>\nRCPT TO:<root@60baa9f945e1>\nDATA\nFrom: fuzz@test.com\nSubject: test\n\nHello body\n.\nQUIT",
+    "finish_reason": "stop"
+  }
+]

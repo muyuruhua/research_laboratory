@@ -1,0 +1,138 @@
+[
+  {
+    "request_id": "283-77",
+    "assessment": {
+      "request_id": "283-77",
+      "required_commands": [
+        "TYPE",
+        "PROT"
+      ],
+      "writer_exit": 0,
+      "raw_fence": false,
+      "raw_literal_crlf": false,
+      "raw_trailing_space_lines": 0,
+      "wire_fence": false,
+      "wire_literal_crlf": false,
+      "wire_internal_blank": false,
+      "wire_trailing_space_lines": 0,
+      "wire_line_count": 11,
+      "source_subsequence": true,
+      "credential_values_preserved": true,
+      "credentials_byte_exact": true,
+      "required_present": false,
+      "missing_required_arguments": [],
+      "mfmt_lines": [],
+      "mfmt_rfc3659_syntax": true,
+      "ends_quit": true,
+      "first_lines": [
+        "USER ubuntu",
+        "PASS ubuntu",
+        "SYST",
+        "FEAT",
+        "TYPE I"
+      ]
+    }
+  },
+  {
+    "request_id": "283-83",
+    "assessment": {
+      "request_id": "283-83",
+      "required_commands": [
+        "MLST",
+        "PROT"
+      ],
+      "writer_exit": 0,
+      "raw_fence": false,
+      "raw_literal_crlf": false,
+      "raw_trailing_space_lines": 0,
+      "wire_fence": false,
+      "wire_literal_crlf": false,
+      "wire_internal_blank": false,
+      "wire_trailing_space_lines": 0,
+      "wire_line_count": 10,
+      "source_subsequence": true,
+      "credential_values_preserved": true,
+      "credentials_byte_exact": true,
+      "required_present": false,
+      "missing_required_arguments": [],
+      "mfmt_lines": [],
+      "mfmt_rfc3659_syntax": true,
+      "ends_quit": true,
+      "first_lines": [
+        "USER ubuntu",
+        "PASS ubuntu",
+        "SYST",
+        "PWD",
+        "MLST /"
+      ]
+    }
+  },
+  {
+    "request_id": "283-91",
+    "assessment": {
+      "request_id": "283-91",
+      "required_commands": [
+        "XPWD",
+        "PROT"
+      ],
+      "writer_exit": 0,
+      "raw_fence": false,
+      "raw_literal_crlf": false,
+      "raw_trailing_space_lines": 0,
+      "wire_fence": false,
+      "wire_literal_crlf": false,
+      "wire_internal_blank": false,
+      "wire_trailing_space_lines": 0,
+      "wire_line_count": 9,
+      "source_subsequence": true,
+      "credential_values_preserved": true,
+      "credentials_byte_exact": true,
+      "required_present": false,
+      "missing_required_arguments": [],
+      "mfmt_lines": [],
+      "mfmt_rfc3659_syntax": true,
+      "ends_quit": true,
+      "first_lines": [
+        "USER ubuntu",
+        "PASS ubuntu",
+        "SYST",
+        "XPWD",
+        "PWD"
+      ]
+    }
+  },
+  {
+    "request_id": "283-96",
+    "assessment": {
+      "request_id": "283-96",
+      "required_commands": [
+        "APPE",
+        "PROT"
+      ],
+      "writer_exit": 0,
+      "raw_fence": false,
+      "raw_literal_crlf": false,
+      "raw_trailing_space_lines": 0,
+      "wire_fence": false,
+      "wire_literal_crlf": false,
+      "wire_internal_blank": false,
+      "wire_trailing_space_lines": 0,
+      "wire_line_count": 9,
+      "source_subsequence": true,
+      "credential_values_preserved": true,
+      "credentials_byte_exact": true,
+      "required_present": false,
+      "missing_required_arguments": [],
+      "mfmt_lines": [],
+      "mfmt_rfc3659_syntax": true,
+      "ends_quit": true,
+      "first_lines": [
+        "USER ubuntu",
+        "PASS ubuntu",
+        "SYST",
+        "PWD",
+        "PORT 127,0,0,1,132,209"
+      ]
+    }
+  }
+]

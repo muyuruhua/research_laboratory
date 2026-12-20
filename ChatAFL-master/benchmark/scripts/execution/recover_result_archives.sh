@@ -1,13 +1,40 @@
 #!/bin/bash
 set -uo pipefail
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-  echo "Usage: $0 <results-dir> [--delete]"
+if [[ $# -lt 1 ]]; then
+  echo "Usage: $0 <results-dir> [--delete] [--archive <archive-name> ...]"
   exit 1
 fi
 
 RESULTS_DIR="$1"
-DELETE_MODE="${2:-}"
+shift
+DELETE_MODE=""
+ARCHIVE_FILTER=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --delete)
+      DELETE_MODE=--delete
+      shift
+      ;;
+    --archive)
+      [[ $# -ge 2 ]] || { echo "[recover] --archive requires a name" >&2; exit 2; }
+      archive_name="$2"
+      if [[ "$archive_name" != out-*.tar.gz || "$archive_name" == */* ]]; then
+        echo "[recover] invalid archive name: $archive_name" >&2
+        exit 2
+      fi
+      ARCHIVE_FILTER+=("$archive_name")
+      shift 2
+      ;;
+    *)
+      echo "[recover] unknown argument: $1" >&2
+      echo "Usage: $0 <results-dir> [--delete] [--archive <archive-name> ...]" >&2
+      exit 2
+      ;;
+  esac
+done
+SCOPED_RECOVERY=0
+(( ${#ARCHIVE_FILTER[@]} == 0 )) || SCOPED_RECOVERY=1
 WORKDIR="/home/ubuntu/experiments"
 MANIFEST_FILE="${RESULTS_DIR}/.result_manifest.tsv"
 RESULT_OWNER="${SUDO_USER:-$USER}"
@@ -95,11 +122,18 @@ tarball_is_complete() {
 # Rationale: this docker daemon's `docker cp` does NOT expand globs on the
 # remote path (the previous glob-based strategy-2 never matched anything),
 # and the outdir lives at subject-specific depth. Table keyed by the target
-# name embedded in outdir (out-<target>-loopfuzz). Order matters: cheapest
-# (flattest) first.
+# name embedded in outdir (out-<target>-<fuzzer>). Strip the registered
+# output suffix before resolving the subject-specific directory. Order
+# matters: cheapest (flattest) first.
 outdir_remote_candidates() {
-  local outdir="$1" target
-  target=$(printf '%s' "$outdir" | sed -E 's/^out-//; s/-loopfuzz$//')
+  local outdir="$1" target suffix
+  target="${outdir#out-}"
+  for suffix in aflnet chatafl loopfuzz stateafl chatafl_cl1 chatafl_cl2; do
+    if [[ "$target" == *-"$suffix" ]]; then
+      target="${target%-"$suffix"}"
+      break
+    fi
+  done
   case "$target" in
     lightftp)       printf '%s\n' "LightFTP/Source/Release" ;;
     live555)        printf '%s\n' "live/testProgs" ;;
@@ -246,6 +280,17 @@ if [[ ! -f "$MANIFEST_FILE" ]]; then
   exit 0
 fi
 
+for selected_archive in "${ARCHIVE_FILTER[@]}"; do
+  if ! awk -F'\t' -v wanted="$selected_archive" 'NR > 1 && $7 == wanted { found = 1 } END { exit !found }' "$MANIFEST_FILE"; then
+    echo "[recover] archive is not present in the result manifest: $selected_archive" >&2
+    exit 2
+  fi
+done
+
+if [[ "$SCOPED_RECOVERY" == 1 ]]; then
+  echo "[recover] scoped recovery for ${#ARCHIVE_FILTER[@]} archive(s); global reconciliation deferred"
+fi
+
 overall_status=0
 mkdir -p "$RESULTS_DIR"
 fix_result_permissions "$RESULTS_DIR"
@@ -263,6 +308,13 @@ echo 0 > "$_status_file"
 awk -F'\t' 'NR>1 && NF>=7 { print $1"|"$2"|"$3"|"$4"|"$5"|"$6"|"$7 }' "$MANIFEST_FILE" |
 while IFS='|' read -r run_index container_id container_name image_name fuzzer_name outdir archive_name; do
   [[ -n "$archive_name" ]] || continue
+  if [[ "$SCOPED_RECOVERY" == 1 ]]; then
+    selected=0
+    for selected_archive in "${ARCHIVE_FILTER[@]}"; do
+      [[ "$archive_name" == "$selected_archive" ]] && selected=1 && break
+    done
+    (( selected == 1 )) || continue
+  fi
 
   status_file="${RESULTS_DIR}/.sample_status/${archive_name}.status"
   sample_status="$(awk -F'=' '$1 == "status" { print substr($0, index($0, "=") + 1); exit }' "$status_file" 2>/dev/null || true)"
@@ -420,6 +472,13 @@ rm -f "$_status_file"
 swept=0
 for final in "${RESULTS_DIR}"/out-*.tar.gz; do
   [[ -s "$final" ]] || continue
+  if [[ "$SCOPED_RECOVERY" == 1 ]]; then
+    selected=0
+    for selected_archive in "${ARCHIVE_FILTER[@]}"; do
+      [[ "${final##*/}" == "$selected_archive" ]] && selected=1 && break
+    done
+    (( selected == 1 )) || continue
+  fi
   tarball_is_complete "$final" 2>/dev/null || continue
   for stale in "${final}.lock" "${final}".incomplete.* "${final}.partial"; do
     [[ -e "$stale" ]] || continue
@@ -429,8 +488,10 @@ done
 (( swept > 0 )) && echo "[recover] swept ${swept} stale sidecar file(s) for complete archives"
 
 fix_result_permissions "$RESULTS_DIR"
-if ! python3 "${SCRIPT_DIR}/reconcile_result_status.py" "$RESULTS_DIR"; then
-  echo "[recover] failed to reconcile sample status with Docker state" >&2
-  overall_status=1
+if [[ "$SCOPED_RECOVERY" != 1 ]]; then
+  if ! python3 "${SCRIPT_DIR}/reconcile_result_status.py" "$RESULTS_DIR"; then
+    echo "[recover] failed to reconcile sample status with Docker state" >&2
+    overall_status=1
+  fi
 fi
 exit "$overall_status"

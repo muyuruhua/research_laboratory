@@ -1,0 +1,62 @@
+[
+  {
+    "case": "ftp_enrich_1",
+    "prompt": "The following is one sequence of client requests:\nUSER anonymous\\r\\nPASS ubuntu\\r\\n\nPlease add the PWD, TYPE, QUIT client requests in the proper locations, and the modified sequence of client requests is:",
+    "answer": "Here is the modified sequence of client requests with the `PWD`, `TYPE`, and `QUIT` commands added in the proper locations:\n\n```\nUSER anonymous\\r\\nPASS ubuntu\\r\\nPWD\\r\\nTYPE I\\r\\nQUIT\\r\\n\n```\n\n### Explanation:\n- `USER anonymous` – User identification\n- `PASS ubuntu` – Password\n- `PWD` – Change directory to the current working directory (this is the default, so it's added as a separate line)\n- `TYPE I` – Set the data type to `IMAGE` (as per the `TYPE` command)\n- `QUIT` – Exit the client\n\nLet me know if you need further assistance!",
+    "finish_reason": "stop",
+    "seconds": 5.6,
+    "usage": {
+      "prompt_tokens": 67,
+      "completion_tokens": 139,
+      "total_tokens": 206
+    }
+  },
+  {
+    "case": "ftp_enrich_2",
+    "prompt": "The following is one sequence of client requests:\nUSER anonymous\\r\\nPASS ubuntu\\r\\n\nPlease add the PWD, TYPE, QUIT client requests in the proper locations, and the modified sequence of client requests is:",
+    "answer": "Here is the modified sequence of client requests with the `PWD`, `TYPE`, and `QUIT` commands added in their proper locations:\n\n```\nUSER anonymous\\r\\nPASS ubuntu\\r\\n\nPWD\\r\\n\nTYPE I\\r\\n\nQUIT\\r\\n\n```\n\n### Explanation:\n- `USER anonymous\\r\\nPASS ubuntu\\r\\n` – This is the initial login command.\n- `PWD\\r\\n` – This is the `PWD` command to get the current working directory.\n- `TYPE I\\r\\n` – This sets the data transmission mode to `I` (interactive).\n- `QUIT\\r\\n` – This is the `QUIT` command to exit the client.\n\nLet me know if you'd like the sequence to be formatted in a specific way (e.g., as a string or for a particular protocol like POP3 or IMAP).",
+    "finish_reason": "stop",
+    "seconds": 6.9,
+    "usage": {
+      "prompt_tokens": 67,
+      "completion_tokens": 172,
+      "total_tokens": 239
+    }
+  },
+  {
+    "case": "smtp_enrich_1",
+    "prompt": "The following is one sequence of client requests:\nEHLO test.example.org\\r\\n\nPlease add the MAIL, RCPT, DATA, QUIT client requests in the proper locations, and the modified sequence of client requests is:",
+    "answer": "Here is the properly formatted sequence of client requests with the `MAIL`, `RCPT`, `DATA`, and `QUIT` commands inserted at the appropriate locations:\n\n```\nEHLO test.example.org\\r\\n\nMAIL FROM:<user@example.org>\\r\\n\nRCPT TO:<recipient@example.org>\\r\\n\nDATA\\r\\n\n\\r\\n\nFrom: Your Name <user@example.org>\\r\\n\nTo: Recipient Name <recipient@example.org>\\r\\n\nSubject: Test Email\\r\\n\n\\r\\n\nThis is a test email message.\\r\\n\n\\r\\n\nQUIT\\r\\n\n```\n\n### Explanation:\n- `EHLO test.example.org`: Initiates the connection to the server.\n- `MAIL FROM:<user@example.org>`: Sends the `MAIL FROM` command to specify the sender.\n- `RCPT TO:<recipient@example.org>`: Sends the `RCPT TO` command to specify the recipient.\n- `DATA`: Initiates the email data section.\n- `From: ...`, `To: ...`, `Subject: ...`: Contains the email headers.\n- `This is a test email message.\\r\\n\\r\\n`: Contains the email body.\n- `QUIT`: Ends the email session.\n\nLet me know if you'd like to see the output of this sequence or need help with anything else!",
+    "finish_reason": "stop",
+    "seconds": 11.0,
+    "usage": {
+      "prompt_tokens": 68,
+      "completion_tokens": 271,
+      "total_tokens": 339
+    }
+  },
+  {
+    "case": "smtp_enrich_2",
+    "prompt": "The following is one sequence of client requests:\nEHLO test.example.org\\r\\n\nPlease add the MAIL, RCPT, DATA, QUIT client requests in the proper locations, and the modified sequence of client requests is:",
+    "answer": "Here is the properly formatted sequence of client requests with the `MAIL`, `RCPT`, `DATA`, and `QUIT` commands inserted at their appropriate locations:\n\n```\nEHLO test.example.org\\r\\n\nMAIL FROM:<user@example.org>\\r\\n\nRCPT TO:<recipient@example.org>\\r\\n\nDATA\\r\\n\n\\r\\n\nFrom: user@example.org\\r\\n\nTo: recipient@example.org\\r\\n\nSubject: Test Email\\r\\n\\r\\n\nThis is a test email message.\\r\\n\n\\r\\n\nQUIT\\r\\n\n```\n\n### Explanation:\n- `EHLO test.example.org` – Initial HELO command.\n- `MAIL FROM:<user@example.org>` – Sends the MAIL FROM command to specify the sender.\n- `RCPT TO:<recipient@example.org>` – Sends the RCPT TO command to specify the recipient.\n- `DATA` – Initiates the DATA command to start the email body.\n- The email body is written with headers and the message content.\n- `QUIT` – Ends the email session.\n\nLet me know if you need further modifications or help with additional requests!",
+    "finish_reason": "stop",
+    "seconds": 9.2,
+    "usage": {
+      "prompt_tokens": 68,
+      "completion_tokens": 227,
+      "total_tokens": 295
+    }
+  },
+  {
+    "case": "ftp_stall",
+    "prompt": "In the FTP protocol, the communication history between the FTP client and the FTP server is as follows.The next proper client request that can affect the server's state are:\n\nDesired format of real client requests:\nRequest-1:\nUSER anonymous\\r\\n\nRequest-2:\nPASS ubuntu\\r\\n\nCommunication History:\n\"\"\"\nUSER anonymous\\r\\n331 Password required\\r\\nPASS ubuntu\\r\\n230 Login successful\\r\\n\"\"\"",
+    "answer": "The next proper client request that can affect the server's state is:\n\n**PASS ubuntu\\r\\n**\n\nThis request follows the sequence of:\n1. `USER anonymous\\r\\n` – User authentication\n2. `331 Password required\\r\\n` – Indicating the server is waiting for a password\n3. `PASS ubuntu\\r\\n` – Providing the password for user authentication\n\nOnce this request is processed, the server will respond with:\n```\n230 Login successful\\r\\n\n```\nwhich confirms that the user has been authenticated successfully.\n\nSo, the proper next client request is:\n**PASS ubuntu\\r\\n**",
+    "finish_reason": "stop",
+    "seconds": 5.2,
+    "usage": {
+      "prompt_tokens": 109,
+      "completion_tokens": 128,
+      "total_tokens": 237
+    }
+  }
+]

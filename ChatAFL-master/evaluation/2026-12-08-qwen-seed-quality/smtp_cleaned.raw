@@ -1,0 +1,9 @@
+EHLO test.example.org
+MAIL FROM:<fuzz@test.com> SIZE=1024
+RCPT TO:<victim@localhost>
+DATA
+From: fuzz@test.com
+Subject: test
+Hello body
+.
+QUIT

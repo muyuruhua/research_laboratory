@@ -59,6 +59,53 @@ static size_t chat_with_llm_helper(void *contents, size_t size, size_t nmemb, vo
 /* forward declaration for validator used in llm_handle_plateau */
 static int is_garbage_response(const char *response, size_t len);
 
+static long chat_llm_low_speed_time_sec(void) {
+    const long default_seconds = 60L;
+    const char *value = getenv("CHATAFL_LLM_LOW_SPEED_TIME_SEC");
+    if (!value || !*value) return default_seconds;
+    char *end = NULL;
+    errno = 0;
+    long seconds = strtol(value, &end, 10);
+    if (errno || end == value || *end || seconds < 1L || seconds > 86400L)
+        return default_seconds;
+    return seconds;
+}
+
+struct chat_llm_transfer_watch {
+    curl_off_t downloaded;
+    unsigned long long idle_since_ms;
+    long idle_timeout_sec;
+};
+
+/* Count response idle time after POST upload; aggregate transfer speed also counts upload bytes. */
+static unsigned long long chat_llm_monotonic_ms(void) {
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now)) return 0;
+    return (unsigned long long)now.tv_sec * 1000ULL +
+           (unsigned long long)now.tv_nsec / 1000000ULL;
+}
+
+static int chat_llm_transfer_progress(void *clientp, curl_off_t download_total,
+                                      curl_off_t downloaded, curl_off_t upload_total,
+                                      curl_off_t uploaded) {
+    (void)download_total;
+    struct chat_llm_transfer_watch *watch = clientp;
+    unsigned long long now = chat_llm_monotonic_ms();
+    if (downloaded > watch->downloaded) {
+        watch->downloaded = downloaded;
+        watch->idle_since_ms = 0;
+    }
+    if (upload_total >= 0 && uploaded >= upload_total) {
+        if (!watch->idle_since_ms) {
+            watch->idle_since_ms = now;
+        } else if (now && now - watch->idle_since_ms >=
+                   (unsigned long long)watch->idle_timeout_sec * 1000ULL) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* --- curl global lifecycle (call once from main thread) --- */
 void chat_llm_apply_sampling_env(void); /* defined below */
 static void chat_llm_budget_init(void);
@@ -677,6 +724,11 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
             break;
         }
         char curl_error[CURL_ERROR_SIZE] = {0};
+        struct chat_llm_transfer_watch transfer_watch = {
+            .downloaded = 0,
+            .idle_since_ms = 0,
+            .idle_timeout_sec = chat_llm_low_speed_time_sec()
+        };
         long timeout_ms = 120000L;
         const char *lt = getenv("CHATAFL_LLM_TIMEOUT_MS");
         if (lt && *lt) {
@@ -694,9 +746,12 @@ char *chat_with_llm(char *prompt, char *model, int tries, float temperature)
         curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, timeout_ms);
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30L);
         curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
-        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 60L);
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, transfer_watch.idle_timeout_sec);
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+        curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, chat_llm_transfer_progress);
+        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &transfer_watch);
 
         int reservation = chat_llm_reserve_call(data, llm_model, url, attempt);
         if (reservation <= 0) {

@@ -1,0 +1,38 @@
+[
+  {
+    "protocol": "FTP",
+    "seconds": 14.8,
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 120,
+      "completion_tokens": 358,
+      "total_tokens": 478
+    },
+    "answer": "For the FTP protocol, the client request templates are typically structured as follows:\n\n### FTP Client Request Template:\n```\nTYPE [PASV | PASV] [PASV] [PASV]\n```\nor\n```\nPASV\n```\nor\n```\nUSER <<VALUE>>\n```\nor\n```\nPASS <<VALUE>>\n```\nor\n```\nSTOR <<FILENAME>> [MAYBE] <<FILENAME>>\n```\nor\n```\nRETR <<FILENAME>>\n```\nor\n```\nLIST <<FILENAME>> [MAYBE] <<FILENAME>>\n```\nor\n```\nNOOP\n```\nor\n```\nQUIT\n```\n\n### General Format:\nFTP client requests are typically in the format:\n```\n<<ACTION>> <<ARGUMENTS>> [MAYBE] <<FILENAME>> [MAYBE] <<FILENAME>>\n```\nor\n```\n<<ACTION>> <<ARGUMENTS>> [MAYBE] <<FILENAME>>\n```\n\n### Example:\n```\nSTOR myfile.txt\n```\nor\n```\nLIST\n```\nor\n```\nUSER myuser\n```\nor\n```\nPASS mypassword\n```\n\n### Note:\nFTP client requests are typically in the format:\n```\n<<ACTION>> <<ARGUMENTS>> [MAYBE] <<FILENAME>> [MAYBE] <<FILENAME>>\n```\nor\n```\n<<ACTION>> <<ARGUMENTS>> [MAYBE] <<FILENAME>>\n```\n\nIf you're looking for a specific FTP request template, please provide the exact action you want to perform (e.g., `STOR`, `LIST`, `USER`, `PASS`, `PASV`, etc.), and I can provide a more specific example.",
+    "parsed_arrays": []
+  },
+  {
+    "protocol": "SMTP",
+    "seconds": 13.0,
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 120,
+      "completion_tokens": 320,
+      "total_tokens": 440
+    },
+    "answer": "For the SMTP protocol, the client request templates are typically structured as follows:\n\n```\nMAIL FROM:<address> SIZE:<size>\nRCPT TO:<address>\nDATA\n\\r\\n\n<<VALUE>>\n\\r\\n\n\\r\\n\nQUIT\n```\n\nHowever, the exact format can vary depending on the specific SMTP server and the type of request being made (e.g., MAIL, RCPT, DATA, etc.). Here's a breakdown of the standard SMTP client request templates:\n\n1. **MAIL FROM:<address> SIZE:<size>**\n   - This is used to send a message from a specified address with a specified size.\n\n2. **RCPT TO:<address>**\n   - This is used to receive a message to a specified address.\n\n3. **DATA**\n   - This is used to start the transmission of data (the message body).\n\n4. **<<VALUE>>**\n   - This is the actual message content, which can be any valid text.\n\n5. **QUIT**\n   - This is used to end the SMTP session.\n\nFor example, a typical SMTP request might look like this:\n\n```\nMAIL FROM:<sender@example.com>\nRCPT TO:<recipient@example.com>\nDATA\n\\r\\n\nFrom: sender@example.com\nTo: recipient@example.com\nSubject: Test Email\n\\r\\n\nThis is a test email body.\n\\r\\n\n\\r\\n\nQUIT\n```\n\nIf you need a specific template for a particular type of SMTP request (e.g., MAIL, RCPT, DATA), please let me know, and I can provide a more detailed example.",
+    "parsed_arrays": []
+  },
+  {
+    "protocol": "RTSP",
+    "seconds": 9.6,
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 121,
+      "completion_tokens": 235,
+      "total_tokens": 356
+    },
+    "answer": "For the RTSP protocol, the correct client request template for a **DESCRIBE** request is:\n\n```\nDESCRIBE <<URL>> \\r\\n\nCSeq: <<VALUE>>\\r\\n\nUser-Agent: <<VALUE>>\\r\\n\nAccept: application/sdp\\r\\n\n\\r\\n\n```\n\nFor the **HTTP** protocol, the correct client request template for a **GET** request is:\n\n```\nGET <<URL>> HTTP/1.1\\r\\n\nHost: <<HOST>>\\r\\n\n\\r\\n\n```\n\n### Summary:\n- **RTSP DESCRIPT** request template:\n  ```\n  DESCRIBE <<URL>> \\r\\n\n  CSeq: <<VALUE>>\\r\\n\n  User-Agent: <<VALUE>>\\r\\n\n  Accept: application/sdp\\r\\n\n  \\r\\n\n  ```\n\n- **HTTP GET** request template:\n  ```\n  GET <<URL>> HTTP/1.1\\r\\n\n  Host: <<HOST>>\\r\\n\n  \\r\\n\n  ```\n\nLet me know if you need help with specific examples or further details!",
+    "parsed_arrays": []
+  }
+]

@@ -20,7 +20,7 @@ fi
 if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" ]; then
 
   TARGET_DIR=${TARGET_DIR:-"lighttpd1"}
-  INPUTS=${WORKDIR}/in-http
+  INPUTS=${INPUTS:-${WORKDIR}/in-http}
 
   # Run fuzzer-specific commands (if any)
   if [ -e ${WORKDIR}/run-${FUZZER} ]; then

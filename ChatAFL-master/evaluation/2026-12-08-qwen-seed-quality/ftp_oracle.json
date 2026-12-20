@@ -1,0 +1,10 @@
+{
+  "prompt": "The following is one sequence of FTP client requests:\nUSER oracle\r\nPASS oraclepass\r\n\n\nPlease add PWD, TYPE, QUIT client requests in the proper locations to maximize protocol state coverage.\n\nIMPORTANT: Output the COMPLETE modified request sequence in wire-ready format. Format: One command per line, NO blank lines between commands. Do NOT write \\r\\n — just use normal line breaks. Use CONCRETE values — never <<VALUE>> placeholders. Example:\nUSER anonymous\nPASS guest@\nSYST\nFEAT\nTYPE I\nPASV\nMLSD /\nSITE CHMOD 755 /pub\nSTAT\nQUIT\n\nTips for coverage: try USER+PASS+CWD+LIST+RETR+STOR+DELE+MKD+RMD+RNFR+RNTO+QUIT, PASV+PORT transfers, FEAT+OPTS negotiation, SITE CHMOD/CHOWN/SYMLINK extended commands, MLSD+MLST machine-readable listing, CLNT client identification, HOST virtual hosting, LANG language negotiation, STAT+SYST+HELP+NOOP keepalive, TYPE A/I/E/L, MODE S/B/C, APPE append, REST restart, SIZE+MDTM file info, STOU unique-store, ALLO pre-allocate, REIN reinitialize session and trigger oversized filenames (256+ chars), path traversal (/../../../etc/passwd), invalid TYPE/MODE params, restart offsets beyond file size, MKD deeply nested paths, RNFR without RNTO, SITE commands with boundary values, non-ASCII LANG tags.\n\nOutput ONLY the complete modified request sequence:",
+  "answer": "USER oracle\r\nPASS oraclepass\r\nPWD\r\nTYPE I\r\nQUIT\r\n",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 351,
+    "completion_tokens": 15,
+    "total_tokens": 366
+  }
+}

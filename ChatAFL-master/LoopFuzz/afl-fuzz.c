@@ -8224,6 +8224,9 @@ void campaign_startup_progress(void) {
 static u8 campaign_deadline_reached(void) {
   u64 now = get_cur_time();
   if (!campaign_wallclock_mode || !run_start_time_ms) return 0;
+  /* An external signal is an orderly stop request, not startup idleness or
+   * campaign-duration expiry. Let scheduler callers leave the current phase. */
+  if (stop_soon) return 1;
   if (!campaign_active_start_time_ms) {
     u64 idle_base;
     if (!campaign_startup_deadline_ms) return 0;

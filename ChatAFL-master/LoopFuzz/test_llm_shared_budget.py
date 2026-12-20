@@ -115,7 +115,15 @@ class SharedBudgetTest(unittest.TestCase):
                 if code != 200: value = {"error": {"message": "local-test"}}
                 data = b"not-json" if response == "invalid" else json.dumps(value).encode()
                 self.send_response(code); self.send_header("Content-Length", str(len(data))); self.end_headers()
-                try: self.wfile.write(data)
+                try:
+                    if response == "slow-start":
+                        time.sleep(4)
+                        self.wfile.write(data)
+                    elif response == "slow":
+                        self.wfile.write(data[:1]); self.wfile.flush(); time.sleep(4)
+                        self.wfile.write(data[1:])
+                    else:
+                        self.wfile.write(data)
                 except (BrokenPipeError, ConnectionResetError): pass
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
@@ -293,6 +301,19 @@ class SharedBudgetTest(unittest.TestCase):
         observed, totals, completed, _ = self.exercise()
         self.assertEqual((len(observed), totals["calls"], totals["tokens"]), (2, 2, 10))
         self.assertTrue(all(r["status"] == "ok" and r["usage_reported"] for r in completed))
+
+    def test_configured_low_speed_timeout_is_applied_to_curl(self):
+        for response in ("slow-start", "slow"):
+            with self.subTest(response=response):
+                observed, totals, completed, reserved = self.exercise(
+                    cap=1,
+                    response=response,
+                    extra={"CHATAFL_LLM_LOW_SPEED_TIME_SEC": "1", "CHATAFL_LLM_TIMEOUT_MS": "10000"},
+                )
+                self.assertEqual((len(observed), totals["calls"], len(reserved)), (1, 1, 1))
+                self.assertEqual(completed[0]["status"], "transport-error",
+                                 f"elapsed={self.last_elapsed}, result={completed[0]}")
+                self.assertLess(self.last_elapsed, 3.0, "low-speed timeout setting was not applied")
 
     def test_omitted_usage_remains_explicitly_unknown(self):
         _, totals, completed, _ = self.exercise(response="no-usage")

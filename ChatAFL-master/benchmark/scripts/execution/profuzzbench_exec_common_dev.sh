@@ -382,7 +382,8 @@ generate_run_summary() {
 
 collect_results_with_recovery() {
   local helper_status=0
-  local delete_flag=""
+  local archive_name
+  local -a recovery_args=()
 
   if [[ $COLLECTION_DONE -eq 1 ]]; then
     return "$COLLECTION_STATUS"
@@ -393,12 +394,21 @@ collect_results_with_recovery() {
   mkdir -p "${SAVETO}"
   fix_result_permissions "${SAVETO}"
 
-  if [[ $RUN_COMPLETED -eq 1 && -n "$DELETE" ]]; then
-    delete_flag="--delete"
+  if [[ ${#archive_names[@]} -eq 0 ]]; then
+    COLLECTION_STATUS=1
+    printf "\n${LOG_TAG}: [ERROR] No archive belongs to this exec job; skipping shared-directory recovery\n" >&2
+    return "$COLLECTION_STATUS"
   fi
 
+  if [[ $RUN_COMPLETED -eq 1 && -n "$DELETE" ]]; then
+    recovery_args+=(--delete)
+  fi
+  for archive_name in "${archive_names[@]}"; do
+    recovery_args+=(--archive "$archive_name")
+  done
+
   if [[ -f "$RESULT_MANIFEST" && -f "$RECOVERY_HELPER" ]]; then
-    bash "$RECOVERY_HELPER" "$SAVETO" ${delete_flag:+$delete_flag}
+    bash "$RECOVERY_HELPER" "$SAVETO" "${recovery_args[@]}"
     helper_status=$?
     if [[ $helper_status -ne 0 ]]; then
       COLLECTION_STATUS=$helper_status
@@ -671,8 +681,16 @@ get_subject_dir() {
 SUBJECT_DIR=$(get_subject_dir "$DOCIMAGE")
 if [[ -n "$SUBJECT_DIR" ]] && [[ -d "$SUBJECT_DIR" ]]; then
     printf "\n${LOG_TAG}: [DEV] Subject dir mounted: ${SUBJECT_DIR}\n"
-    SUBJECT_MOUNT="-v ${SUBJECT_DIR}:/tmp/subject-src:ro"
-    SUBJECT_COPY="cp -f /tmp/subject-src/run.sh ${WORKDIR}/run && chmod +x ${WORKDIR}/run && "
+    STAGE_SUBJECT_HELPER="${PROJECT_ROOT}/benchmark/scripts/execution/stage_native_subject.py"
+    if [[ ! -f "$STAGE_SUBJECT_HELPER" && -n "${PFBENCH:-}" ]]; then
+      STAGE_SUBJECT_HELPER="${PFBENCH}/scripts/execution/stage_native_subject.py"
+    fi
+    if [[ ! -f "$STAGE_SUBJECT_HELPER" ]]; then
+      printf "\n${LOG_TAG}: [ERROR] stable subject staging helper not found: %s\n" "$STAGE_SUBJECT_HELPER" >&2
+      exit 2
+    fi
+    SUBJECT_MOUNT="-v ${SUBJECT_DIR}:/tmp/subject-src:ro -v ${STAGE_SUBJECT_HELPER}:/tmp/stage_native_subject.py:ro"
+    SUBJECT_COPY="python3 /tmp/stage_native_subject.py ${DOCIMAGE} ${WORKDIR} /tmp/subject-src && "
     # v3 (P0-3): cov_script.sh is patched on the host (idx column,
     # monotone timestamps, campaign-end row); dev mode must use it,
     # otherwise the image-embedded pre-v3 script silently produces
@@ -725,12 +743,29 @@ if [[ "$FUZZER" == "stateafl" ]]; then
     STATEAFL_IMAGE="${DOCIMAGE}-stateafl"
     if ! docker image inspect "$STATEAFL_IMAGE" >/dev/null 2>&1; then
         printf "\n${LOG_TAG}: [ERROR] StateAFL 镜像 %s 不存在。请先构建：\n" "$STATEAFL_IMAGE"
-        printf "${LOG_TAG}:   cd <对应 subject 目录> && docker build -f Dockerfile-stateafl -t %s --build-arg MAKE_OPT=-j3 .\n" "$STATEAFL_IMAGE"
+        printf "${LOG_TAG}:   PFBENCH='%s' FORCE=0 bash '%s/profuzzbench_build_stateafl.sh'\n" "$PFBENCH" "$SCRIPT_DIR"
         exit 2
     fi
     if [[ -z "${STATEAFL_INPUTS:-}" ]]; then
         printf "\n${LOG_TAG}: [WARN] STATEAFL_INPUTS 未设置，容器将使用镜像默认种子（StateAFL 只认 replayable 格式）\n"
     fi
+fi
+
+PRODUCTION_IMAGE=""
+if [[ "${CHATAFL_EXECUTION_MODE:-dev}" == image ]]; then
+    PRODUCTION_IMAGE="$(bash "$SCRIPT_DIR/prepare_production_image.sh" "$DOCIMAGE" "$FUZZER" "${STATEAFL_IMAGE:-$DOCIMAGE}" "$SUBJECT_DIR")" || exit $?
+    SUBJECT_MOUNT=""
+    SUBJECT_COPY=""
+else
+    # The fuzzer's own binary stays native. The shared coverage postprocessor
+    # needs a frame-ledger-capable replay client; old subject images contain
+    # an AFLNet client that fails coverage_v4's capability check.
+    COVERAGE_REPLAYER_HOST="${PROJECT_ROOT}/LoopFuzz/aflnet-replay"
+    if [[ ! -x "$COVERAGE_REPLAYER_HOST" ]]; then
+        echo "[ERROR] Missing coverage replayer: $COVERAGE_REPLAYER_HOST (run via run_dev.sh)" >&2
+        exit 2
+    fi
+    SUBJECT_MOUNT+=" -v ${COVERAGE_REPLAYER_HOST}:/tmp/coverage-v4-aflnet-replay:ro"
 fi
 
 MQTT_AUTO_NETWORK=""
@@ -1063,13 +1098,34 @@ for i in $(seq 1 $RUNS); do
   [[ -n "${KAMAILIO_TCP:-}" ]]             && TARGET_ENV_FLAGS+=" -e KAMAILIO_TCP=${KAMAILIO_TCP}"
   [[ -n "${SKIP_LOOPFUZZ_REBUILD:-}" ]]    && TARGET_ENV_FLAGS+=" -e SKIP_LOOPFUZZ_REBUILD=${SKIP_LOOPFUZZ_REBUILD}"
   # Phase-2 (#13): coverage_v4 replay controls consumed by the in-container
-  # cov_script wrapper.  COVERAGE_V4_RESET_COMMAND_JSON must be a validated
-  # per-target reset argv (JSON array); until it is supplied the wrapper's
-  # verified-replay mode fails fast instead of guessing.  Absent module /
-  # coordinates flags keep the wrapper defaults.
-  [[ -n "${COVERAGE_V4_RESET_COMMAND_JSON:-}" ]]   && TARGET_ENV_FLAGS+=" -e COVERAGE_V4_RESET_COMMAND_JSON=${COVERAGE_V4_RESET_COMMAND_JSON}"
-  [[ -n "${COVERAGE_V4_MODULE:-}" ]]               && TARGET_ENV_FLAGS+=" -e COVERAGE_V4_MODULE=${COVERAGE_V4_MODULE}"
-  [[ -n "${COVERAGE_V4_REQUIRE_COORDINATES:-}" ]]  && TARGET_ENV_FLAGS+=" -e COVERAGE_V4_REQUIRE_COORDINATES=${COVERAGE_V4_REQUIRE_COORDINATES}"
+  # cov_script wrapper. COVERAGE_V4_RESET_COMMAND_JSON must be a validated
+  # per-target reset argv (JSON array); until supplied, verified replay fails
+  # fast instead of guessing.
+  [[ -n "${COVERAGE_V4_RESET_COMMAND_JSON:-}" ]] && TARGET_ENV_FLAGS+=" -e COVERAGE_V4_RESET_COMMAND_JSON=${COVERAGE_V4_RESET_COMMAND_JSON}"
+  [[ -n "${COVERAGE_V4_MODULE:-}" ]] && TARGET_ENV_FLAGS+=" -e COVERAGE_V4_MODULE=${COVERAGE_V4_MODULE}"
+  if [[ -z "$PRODUCTION_IMAGE" ]]; then
+    TARGET_ENV_FLAGS+=" -e COVERAGE_V4_LOOPFUZZ_REPLAYER=/tmp/coverage-v4-aflnet-replay"
+  fi
+
+  # Only LoopFuzz writes queue-checkpoints.jsonl. Keep its fixed-execution
+  # replay strict; baseline fuzzers replay their native corpus in queue-mtime
+  # order and the terminal marks those coordinates unverified. No exec IDs
+  # are synthesized. An explicit operator setting still overrides this policy.
+  if [[ -z "${COVERAGE_V4_REQUIRE_COORDINATES:-}" ]]; then
+    if [[ "$FUZZER" == loopfuzz ]]; then
+      COVERAGE_V4_REQUIRE_COORDINATES=1
+    else
+      COVERAGE_V4_REQUIRE_COORDINATES=0
+    fi
+  fi
+  case "$COVERAGE_V4_REQUIRE_COORDINATES" in
+    0|1) ;;
+    *)
+      printf "[ERROR] COVERAGE_V4_REQUIRE_COORDINATES must be 0 or 1, got: %s\n" "$COVERAGE_V4_REQUIRE_COORDINATES" >&2
+      exit 2
+      ;;
+  esac
+  TARGET_ENV_FLAGS+=" -e COVERAGE_V4_REQUIRE_COORDINATES=${COVERAGE_V4_REQUIRE_COORDINATES}"
   [[ -n "${COVERAGE_V4_SAMPLED_CHECKPOINTS:-}" ]]  && TARGET_ENV_FLAGS+=" -e COVERAGE_V4_SAMPLED_CHECKPOINTS=${COVERAGE_V4_SAMPLED_CHECKPOINTS}"
   # Smoke-only replay cap.  The cov_script wrapper rejects a cap without
   # COVERAGE_V4_SMOKE=1, and coverage_v4 records capped terminals incomplete.
@@ -1269,7 +1325,17 @@ for i in $(seq 1 $RUNS); do
   fi
 
   # Enable Grammar Hypothesis system only for loopfuzz
-  if [[ "$FUZZER" == "loopfuzz" ]]; then
+  if [[ -n "$PRODUCTION_IMAGE" ]]; then
+    id=$(docker run --cpus=1 --memory="${FUZZER_MEMORY_CAP}" --memory-swap="${FUZZER_MEMORY_CAP}" \
+      --name "${DOCIMAGE}-${FUZZER}-run${i}-${RUN_TS}" ${DIAG_PTRACE_FLAGS} \
+      -e KEY="${KEY}" -e LLM_MODEL="${LLM_MODEL:-codex-auto-review}" \
+      -e CHATAFL_TARGET_NAME="${DOCIMAGE}" -e INPUTS="${STATEAFL_INPUTS:-}" \
+      -e CHATAFL_HYPOTHESIS="${CHATAFL_HYPOTHESIS:-1}" \
+      ${ABLATION_FLAGS} ${TARGET_ENV_FLAGS} ${TOKEN_FLAGS} ${LLM_NET_FLAGS} \
+      ${ATTACK_FLAGS} ${MQTT_FLAGS} ${MQTT_RUN_FLAGS} \
+      -d --init "$PRODUCTION_IMAGE" /bin/bash -c \
+      "sed -i 's/timeout -k 30s/timeout -k ${ABLATION_KILL_GRACE_SEC}s/g' ${WORKDIR}/run && cd ${WORKDIR} && run ${FUZZER} ${OUTDIR} '${OPTIONS}' ${TIMEOUT} ${SKIPCOUNT}")
+  elif [[ "$FUZZER" == "loopfuzz" ]]; then
     # Volume挂载本地代码并在容器内重新编译
 	    # --memory: 6g (6 groups × 6g + 6 × 0.25g brokers + 2g overhead ≈ 39.5 GB, safe with 44 GB host)
     # NOTE: 消融并行运行时6组×hetero broker fleet会引发kernel OOM，
@@ -1321,6 +1387,7 @@ for i in $(seq 1 $RUNS); do
       --name "${DOCIMAGE}-${FUZZER}-run${i}-${RUN_TS}" \
       ${DIAG_PTRACE_FLAGS} \
       -e KEY="${KEY}" \
+      -e LLM_MODEL="${LLM_MODEL:-codex-auto-review}" \
       ${TARGET_ENV_FLAGS} \
       ${TOKEN_FLAGS} \
       ${LLM_NET_FLAGS} \
@@ -1339,6 +1406,7 @@ for i in $(seq 1 $RUNS); do
       --name "${DOCIMAGE}-${FUZZER}-run${i}-${RUN_TS}" \
       ${DIAG_PTRACE_FLAGS} \
       -e KEY="${KEY}" \
+      -e LLM_MODEL="${LLM_MODEL:-codex-auto-review}" \
       ${TARGET_ENV_FLAGS} \
       ${MQTT_FLAGS} \
       ${MQTT_RUN_FLAGS} \
@@ -1356,6 +1424,7 @@ for i in $(seq 1 $RUNS); do
       --name "${DOCIMAGE}-${FUZZER}-run${i}-${RUN_TS}" \
       ${DIAG_PTRACE_FLAGS} \
       -e KEY="${KEY}" \
+      -e LLM_MODEL="${LLM_MODEL:-codex-auto-review}" \
       ${TARGET_ENV_FLAGS} \
       ${MQTT_FLAGS} \
       ${MQTT_RUN_FLAGS} \

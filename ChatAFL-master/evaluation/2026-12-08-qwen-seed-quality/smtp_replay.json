@@ -1,0 +1,69 @@
+[
+  {
+    "request": "<greeting>",
+    "response": [
+      "220 60baa9f945e1 ESMTP Exim 4.90_214-38e3d2dff Tue, 08 Dec 2026 14:26:39 +0000"
+    ]
+  },
+  {
+    "request": "EHLO test.example.org",
+    "response": [
+      "250-60baa9f945e1 Hello test.example.org [172.17.0.1]",
+      "250-SIZE 52428800",
+      "250-8BITMIME",
+      "250-PIPELINING",
+      "250-AUTH NTLM PLAIN",
+      "250-CHUNKING",
+      "250-PRDR",
+      "250 HELP"
+    ]
+  },
+  {
+    "request": "MAIL FROM:<fuzz@test.com> SIZE=1024",
+    "response": [
+      "250 OK"
+    ]
+  },
+  {
+    "request": "RCPT TO:<victim@localhost>",
+    "response": [
+      "550 relay not permitted"
+    ]
+  },
+  {
+    "request": "DATA",
+    "response": [
+      "503-All RCPT commands were rejected with this error:",
+      "503-relay not permitted",
+      "503 Valid RCPT command must precede DATA"
+    ]
+  },
+  {
+    "request": "From: fuzz@test.com",
+    "response": [
+      "500 unrecognized command"
+    ]
+  },
+  {
+    "request": "Subject: test",
+    "response": [
+      "500 unrecognized command"
+    ]
+  },
+  {
+    "request": "Hello body",
+    "response": [
+      "500 unrecognized command"
+    ]
+  },
+  {
+    "request": ".",
+    "response": [
+      "500 Too many unrecognized commands"
+    ]
+  },
+  {
+    "request": "QUIT",
+    "response": []
+  }
+]

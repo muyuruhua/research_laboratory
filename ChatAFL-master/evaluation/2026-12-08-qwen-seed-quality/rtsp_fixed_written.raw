@@ -1,0 +1,54 @@
+OPTIONS rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 1
+Transport: RTP/AVP;unicast;address=127.0.0.1
+
+DESCRIBE rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 2
+Session: 12345678
+
+SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 3
+Transport: RTP/AVP;unicast;address=127.0.0.1
+Session: 12345678
+
+PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 4
+Session: 12345678
+Range: npt=0.000-
+
+PAUSE rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 5
+Session: 12345678
+
+TEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 6
+Session: 12345678
+
+OPTIONS rtsp://127.0.0.1:8554/invalidStream RTSP/1.0
+CSeq: 7
+Transport: RTP/AVP;unicast;address=127.0.0.1
+
+SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 8
+Transport: RTP/AVP;multicast;address=224.0.0.1
+Session: 87654321
+
+PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 9
+Session: 87654321
+Range: npt=0.000-
+
+SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 10
+Transport: RTP/AVP;unicast;address=127.0.0.1
+Session: 12345678
+
+PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 11
+Session: 12345678
+Range: npt=0.000-
+
+TEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0
+CSeq: 12
+Session: 12345678
+

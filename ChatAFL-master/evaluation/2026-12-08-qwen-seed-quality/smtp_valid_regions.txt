@@ -1,0 +1,11 @@
+regions 10
+0 18 EHLO localhost    
+1 39 MAIL FROM:<fuzz@test.com> SIZE=1024    
+2 31 RCPT TO:<root@60baa9f945e1>    
+3 8 DATA    
+4 23 From: fuzz@test.com    
+5 17 Subject: test    
+6 14 Hello body    
+7 5 .    
+8 6 QUIT  
+9 2   

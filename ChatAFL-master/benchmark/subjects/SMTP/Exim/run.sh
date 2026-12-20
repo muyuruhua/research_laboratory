@@ -20,7 +20,7 @@ fi
 if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" ]; then
 
   TARGET_DIR=${TARGET_DIR:-"exim"}
-  INPUTS=${WORKDIR}/in-smtp
+  INPUTS=${INPUTS:-${WORKDIR}/in-smtp}
 
   # Run fuzzer-specific commands (if any)
   if [ -e ${WORKDIR}/run-${FUZZER} ]; then

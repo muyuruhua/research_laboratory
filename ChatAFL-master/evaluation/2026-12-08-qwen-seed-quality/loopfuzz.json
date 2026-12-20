@@ -1,0 +1,288 @@
+[
+  {
+    "case": "grammar_FTP",
+    "prompt": "For the FTP protocol, the USER client request template is:\nUSER: [\"USER <<VALUE>>\\r\\n\"]\nFollowing the same format above, for the FTP protocol, list ALL client request message templates (not just USER):",
+    "answer": "Here are the **standard client request message templates** for the **FTP (File Transfer Protocol)**, following the **USER** format:\n\n---\n\n### **1. USER (User Authentication)**  \n`USER: [\"USER <<VALUE>>\\r\\n\"]`  \n*Example:* `USER myuser\\r\\n`\n\n---\n\n### **2. PWD (Change Working Directory)**  \n`PWD: [\"PWD <<VALUE>>\\r\\n\"]`  \n*Example:* `PWD /home/user\\r\\n`\n\n---\n\n### **3. CWD (Change Working Directory)**  \n`CWD: [\"CWD <<VALUE>>\\r\\n\"]`  \n*Example:* `CWD /home/user/mydir\\r\\n`\n\n---\n\n### **4. TYPE (Set File Type)**  \n`TYPE: [\"TYPE <<VALUE>>\\r\\n\"]`  \n*Example:* `TYPE I\\r\\n` (for ASCII mode)  \n`TYPE A\\r\\n` (for binary mode)\n\n---\n\n### **5. PASV (Passive Mode)**  \n`PASV: [\"PASV <<VALUE>>\\r\\n\"]`  \n*Example:* `PASV 127.0.0.1 1024\\r\\n`\n\n---\n\n### **6. PROT (Enable/Disable Protocol)**  \n`PROT: [\"PROT <<VALUE>>\\r\\n\"]`  \n*Example:* `PROT YES\\r\\n` (enable protocol)\n\n---\n\n### **7. NLST (List Directory)**  \n`NLST: [\"NLST <<VALUE>>\\r\\n\"]`  \n*Example:* `NLST /home/user\\r\\n`\n\n---\n\n### **8. LIST (List Directory)**  \n`LIST: [\"LIST <<VALUE>>\\r\\n\"]`  \n*Example:* `LIST /home/user\\r\\n`\n\n---\n\n### **9. STOR (Store File)**  \n`STOR: [\"STOR <<VALUE>>\\r\\n\"]`  \n*Example:* `STOR file.txt\\r\\n`\n\n---\n\n### **10. RETR (Retrieve File)**  \n`RETR: [\"RETR <<VALUE>>\\r\\n\"]`  \n*Example:* `RETR file.txt\\r\\n`\n\n---\n\n### **11. DELE (Delete File)**  \n`DELE: [\"DELE <<VALUE>>\\r\\n\"]`  \n*Example:* `DELE file.txt\\r\\n`\n\n---\n\n### **12. RMD (Remove Directory)**  \n`RMD: [\"RMD <<VALUE>>\\r\\n\"]`  \n*Example:* `RMD /home/user/mydir\\r\\n`\n\n---\n\n### **13. RMD (Remove Directory)**  \n`RMD: [\"RMD <<VALUE>>\\r\\n\"]`  \n*Example:* `RMD /home/user/mydir\\r\\n`\n\n---\n\n### **14. NOOP (No Operation)**  \n`NOOP: [\"NOOP\\r\\n\"]`  \n*Example:* `NOOP\\r\\n`\n\n---\n\n### **15. PASV (Passive Mode)**  \n`PASV: [\"PASV <<VALUE>>\\r\\n\"]`  \n*Example:* `PASV 127.0.0.1 1024\\r\\n`\n\n---\n\n### **16. SIZE (Get File Size)**  \n`SIZE: [\"SIZE <<VALUE>>\\r\\n\"]`  \n*Example:* `SIZE file.txt\\r\\n`\n\n---\n\n### **17. PWD (Change Working Directory)**  \n`PWD: [\"PWD <<VALUE>>\\r\\n\"]`  \n*Example:* `PWD /home/user\\r\\n`\n\n---\n\n### **18. SYST (Get System Information)**  \n`SYST: [\"SYST\\r\\n\"]`  \n*Example:* `SYST\\r\\n`\n\n---\n\n### **19. EPSV (Enable Passive Service)**  \n`EPSV: [\"EPSV <<VALUE>>\\r\\n\"]`  \n*Example:* `EPSV ENABLE\\r\\n`\n\n---\n\n### **20. EPSV (Enable Passive Service)**  \n`EPSV: [\"EPSV <<VALUE>>\\r\\n\"]`  \n*Example:* `EPSV DISABLE\\r\\n`\n\n---\n\n### **21. FEAT (Feature Request)**  \n`FEAT: [\"FEAT\\r\\n\"]`  \n*Example:* `FEAT\\r\\n`\n\n---\n\n### **22. FEAT (Feature Request)**  \n`FEAT: [\"FEAT <<VALUE>>\\r\\n\"]`  \n*Example:* `FEAT UTF-8\\r\\n`\n\n---\n\n### **23. FEAT (Feature Request)**  \n`FEAT: [\"FEAT <<VALUE>>\\r\\n\"]`  \n*Example:* `FEAT UTF-8\\r\\n`\n\n---\n\n### **24. FEAT (Feature Request)**  \n`FEAT: [\"FEAT <<VALUE>>\\r\\n\"]`  \n*Example:* `FEAT UTF-8\\r\\n`\n\n---\n\n### **25. FEAT (Feature",
+    "finish_reason": "length",
+    "usage": {
+      "prompt_tokens": 68,
+      "completion_tokens": 1024,
+      "total_tokens": 1092
+    },
+    "seconds": 41.9,
+    "parsed_arrays": [
+      [
+        "USER <<VALUE>>\r\n"
+      ],
+      [
+        "PWD <<VALUE>>\r\n"
+      ],
+      [
+        "CWD <<VALUE>>\r\n"
+      ],
+      [
+        "TYPE <<VALUE>>\r\n"
+      ],
+      [
+        "PASV <<VALUE>>\r\n"
+      ],
+      [
+        "PROT <<VALUE>>\r\n"
+      ],
+      [
+        "NLST <<VALUE>>\r\n"
+      ],
+      [
+        "LIST <<VALUE>>\r\n"
+      ],
+      [
+        "STOR <<VALUE>>\r\n"
+      ],
+      [
+        "RETR <<VALUE>>\r\n"
+      ],
+      [
+        "DELE <<VALUE>>\r\n"
+      ],
+      [
+        "RMD <<VALUE>>\r\n"
+      ],
+      [
+        "RMD <<VALUE>>\r\n"
+      ],
+      [
+        "NOOP\r\n"
+      ],
+      [
+        "PASV <<VALUE>>\r\n"
+      ],
+      [
+        "SIZE <<VALUE>>\r\n"
+      ],
+      [
+        "PWD <<VALUE>>\r\n"
+      ],
+      [
+        "SYST\r\n"
+      ],
+      [
+        "EPSV <<VALUE>>\r\n"
+      ],
+      [
+        "EPSV <<VALUE>>\r\n"
+      ],
+      [
+        "FEAT\r\n"
+      ],
+      [
+        "FEAT <<VALUE>>\r\n"
+      ],
+      [
+        "FEAT <<VALUE>>\r\n"
+      ],
+      [
+        "FEAT <<VALUE>>\r\n"
+      ]
+    ]
+  },
+  {
+    "case": "grammar_SMTP",
+    "prompt": "For the SMTP protocol, the EHLO client request template is:\nEHLO: [\"EHLO <<VALUE>>\\r\\n\"]\nFollowing the same format above, for the SMTP protocol, list ALL client request message templates (not just EHLO):",
+    "answer": "Here is a list of all common **SMTP client request message templates** (excluding only the `EHLO` template), following the same format:\n\n---\n\n### **1. HELO**\n```\nHELO: [\"HELO <<VALUE>>\\r\\n\"]\n```\n\n---\n\n### **2. MAIL FROM:**\n```\nMAIL FROM: [\"MAIL FROM <<VALUE>>\\r\\n\"]\n```\n\n---\n\n### **3. RCPT TO:**\n```\nRCPT TO: [\"RCPT TO <<VALUE>>\\r\\n\"]\n```\n\n---\n\n### **4. DATA**\n```\nDATA: [\"DATA\\r\\n<<BODY>>\\r\\n.\\r\\n\"]\n```\n\n---\n\n### **5. RSET**\n```\nRSET: [\"RSET\\r\\n\"]\n```\n\n---\n\n### **6. NOOP**\n```\nNOOP: [\"NOOP\\r\\n\"]\n```\n\n---\n\n### **7. VRFY**\n```\nVRFY: [\"VRFY <<VALUE>>\\r\\n\"]\n```\n\n---\n\n### **8. EXPN**\n```\nEXPN: [\"EXPN <<VALUE>>\\r\\n\"]\n```\n\n---\n\n### **9. SIZE**\n```\nSIZE: [\"SIZE <<VALUE>>\\r\\n\"]\n```\n\n---\n\n### **10. SMTP AUTH**\n```\nSMTP AUTH: [\"SMTP AUTH <<AUTHENTICATION-METHOD>>\\r\\n\"]\n```\n\n---\n\n### **11. STARTTLS**\n```\nSTARTTLS: [\"STARTTLS\\r\\n\"]\n```\n\n---\n\n### **12. MAIL FROM:**\nSame as above (but with more details for the `FROM` address).\n\n---\n\n### **13. RCPT TO:**\nSame as above (but with more details for the `TO` address).\n\n---\n\n### **14. RSET**\nSame as above (but with more details for the `RSET` command).\n\n---\n\n### **15. NOOP**\nSame as above (but with more details for the `NOOP` command).\n\n---\n\n### **16. VRFY**\nSame as above (but with more details for the `VRFY` command).\n\n---\n\n### **17. EXPN**\nSame as above (but with more details for the `EXPN` command).\n\n---\n\n### **18. SIZE**\nSame as above (but with more details for the `SIZE` command).\n\n---\n\n### **19. SMTP AUTH**\nSame as above (but with more details for the `SMTP AUTH` command).\n\n---\n\n### **20. EHLO**\nSame as given in the question.\n\n---\n\n### **21. AUTH PLAIN**\n```\nAUTH PLAIN: [\"AUTH PLAIN <<AUTHENTICATION-STRING>>\\r\\n\"]\n```\n\n---\n\n### **22. SMTP AUTH**\nSame as above (but with more details for the `SMTP AUTH` command).\n\n---\n\n### **23. SMTP AUTH PLAIN**\nSame as above (but with more details for the `SMTP AUTH PLAIN` command).\n\n---\n\n### **24. SMTP AUTH LOGIN**\n```\nSMTP AUTH LOGIN: [\"SMTP AUTH LOGIN\\r\\n\"]\n```\n\n---\n\n### **25. SMTP AUTH XOAUTH2**\n```\nSMTP AUTH XOAUTH2: [\"SMTP AUTH XOAUTH2 <<CLIENT-ID>> <<SECRET>>\\r\\n\"]\n```\n\n---\n\n### **26. SMTP AUTH CRLE**\n```\nSMTP AUTH CRLE: [\"SMTP AUTH CRLE <<CLIENT-ID>> <<SECRET>>\\r\\n\"]\n```\n\n---\n\n### **27. SMTP AUTH SCRAM-SHA-1**\n```\nSMTP AUTH SCRAM-SHA-1: [\"SMTP AUTH SCRAM-SHA-1 <<CLIENT-ID>> <<SECRET>>\\r\\n\"]\n```\n\n---\n\n### **28. SMTP AUTH CRLE**\nSame as above (but with more details for the `SMTP AUTH CRLE` command).\n\n---\n\n### **29. SMTP AUTH XOAUTH2**\nSame as above (but with more details for the `SMTP AUTH XOAUTH2` command).\n\n---\n\n### **30. SMTP AUTH LOGIN**\nSame as above (but with more details for the `SMTP AUTH LOGIN` command).\n\n---\n\n### **31. SMTP AUTH PLAIN**\nSame as above (but with more details for the `SMTP AUTH PLAIN` command).\n\n---\n\n### **32. SMTP AUTH**\nSame as above (but with more details for the `SMTP AUTH` command).\n\n---\n\n### **33. SMTP AUTH LOGIN**\nSame as above (but with more details for the `SMTP AUTH LOGIN` command).\n\n---\n\n### **34. SMTP AUTH XOAUTH2**\nSame as above (but with more details for the `SMTP AUTH XOAUTH2` command).\n\n---\n\n### **35. SMTP AUTH CRLE**\nSame as above (but with more details for the `SMTP AUTH CRLE` command).\n\n---\n\n### **36. SMTP AUTH SCRAM-SHA-1**\nSame as above (but with more details for the `SMTP AUTH SCRAM-SHA-1` command).\n\n---\n\n### **3",
+    "finish_reason": "length",
+    "usage": {
+      "prompt_tokens": 72,
+      "completion_tokens": 1024,
+      "total_tokens": 1096
+    },
+    "seconds": 41.5,
+    "parsed_arrays": [
+      [
+        "HELO <<VALUE>>\r\n"
+      ],
+      [
+        "MAIL FROM <<VALUE>>\r\n"
+      ],
+      [
+        "RCPT TO <<VALUE>>\r\n"
+      ],
+      [
+        "DATA\r\n<<BODY>>\r\n.\r\n"
+      ],
+      [
+        "RSET\r\n"
+      ],
+      [
+        "NOOP\r\n"
+      ],
+      [
+        "VRFY <<VALUE>>\r\n"
+      ],
+      [
+        "EXPN <<VALUE>>\r\n"
+      ],
+      [
+        "SIZE <<VALUE>>\r\n"
+      ],
+      [
+        "SMTP AUTH <<AUTHENTICATION-METHOD>>\r\n"
+      ],
+      [
+        "STARTTLS\r\n"
+      ],
+      [
+        "AUTH PLAIN <<AUTHENTICATION-STRING>>\r\n"
+      ],
+      [
+        "SMTP AUTH LOGIN\r\n"
+      ],
+      [
+        "SMTP AUTH XOAUTH2 <<CLIENT-ID>> <<SECRET>>\r\n"
+      ],
+      [
+        "SMTP AUTH CRLE <<CLIENT-ID>> <<SECRET>>\r\n"
+      ],
+      [
+        "SMTP AUTH SCRAM-SHA-1 <<CLIENT-ID>> <<SECRET>>\r\n"
+      ]
+    ]
+  },
+  {
+    "case": "grammar_RTSP",
+    "prompt": "For the RTSP protocol, the DESCRIBE client request template is:\nDESCRIBE: [\"DESCRIBE <<VALUE>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nFollowing the same format above, for the RTSP protocol, list ALL client request message templates (not just DESCRIBE):",
+    "answer": "The RTSP protocol has several client request message templates, which are used to interact with a server to request information or perform actions on a stream. Below is a list of all the client request message templates in the RTSP protocol, following the same format as the `DESCRIBE` request template:\n\n---\n\n### 1. **DESCRIBE**  \n**Template:**  \n```\nDESCRIBE: [\"DESCRIBE <<VALUE>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 2. **DESCRIBE** (with different content)  \n**Template:**  \n```\nDESCRIBE: [\"DESCRIBE <<VALUE>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 3. **DESCRIBE** (for a specific stream or channel)  \n**Template:**  \n```\nDESCRIBE: [\"DESCRIBE <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 4. **OPTIONS**  \n**Template:**  \n```\nOPTIONS: [\"OPTIONS <<URL>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 5. **PAUSE**  \n**Template:**  \n```\nPAUSE: [\"PAUSE <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 6. **RESUME**  \n**Template:**  \n```\nRESUME: [\"RESUME <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 7. **NOTIFY**  \n**Template:**  \n```\nNOTIFY: [\"NOTIFY <<URL>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 8. **SETUP**  \n**Template:**  \n```\nSETUP: [\"SETUP <<URL>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 9. **PLAY**  \n**Template:**  \n```\nPLAY: [\"PLAY <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 10. **TEARDOWN**  \n**Template:**  \n```\nTEARDOWN: [\"TEARDOWN <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 11. **TEARDOWN** (for a specific stream or channel)  \n**Template:**  \n```\nTEARDOWN: [\"TEARDOWN <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 12. **TEARDOWN** (for a specific stream or channel)  \n**Template:**  \n```\nTEARDOWN: [\"TEARDOWN <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 13. **TEARDOWN** (for a specific stream or channel)  \n**Template:**  \n```\nTEARDOWN: [\"TEARDOWN <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 14. **TEARDOWN** (for a specific stream or channel)  \n**Template:**  \n```\nTEARDOWN: [\"TEARDOWN <<STREAM_ID>>\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"User-Agent: <<VALUE>>\\r\\n\",\"Accept: <<VALUE>>\\r\\n\",\"\\r\\n\"]\n```\n\n---\n\n### 15",
+    "finish_reason": "length",
+    "usage": {
+      "prompt_tokens": 110,
+      "completion_tokens": 1024,
+      "total_tokens": 1134
+    },
+    "seconds": 41.6,
+    "parsed_arrays": [
+      [
+        "DESCRIBE <<VALUE>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "DESCRIBE <<VALUE>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "DESCRIBE <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "OPTIONS <<URL>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "PAUSE <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "RESUME <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "NOTIFY <<URL>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "SETUP <<URL>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "PLAY <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "TEARDOWN <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "TEARDOWN <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "TEARDOWN <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "TEARDOWN <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ],
+      [
+        "TEARDOWN <<STREAM_ID>>\r\n",
+        "CSeq: <<VALUE>>\r\n",
+        "User-Agent: <<VALUE>>\r\n",
+        "Accept: <<VALUE>>\r\n",
+        "\r\n"
+      ]
+    ]
+  },
+  {
+    "case": "enrich_FTP",
+    "prompt": "The following is one sequence of FTP client requests:\nUSER anonymous\r\nPASS ubuntu\r\n\n\nPlease add PWD, TYPE, QUIT client requests in the proper locations to maximize protocol state coverage.\n\nIMPORTANT: Output the COMPLETE modified request sequence in wire-ready format. Format: One command per line, NO blank lines between commands. Do NOT write \\r\\n — just use normal line breaks. Use CONCRETE values — never <<VALUE>> placeholders. Example:\nUSER anonymous\nPASS guest@\nSYST\nFEAT\nTYPE I\nPASV\nMLSD /\nSITE CHMOD 755 /pub\nSTAT\nQUIT\n\nTips for coverage: try USER+PASS+CWD+LIST+RETR+STOR+DELE+MKD+RMD+RNFR+RNTO+QUIT, PASV+PORT transfers, FEAT+OPTS negotiation, SITE CHMOD/CHOWN/SYMLINK extended commands, MLSD+MLST machine-readable listing, CLNT client identification, HOST virtual hosting, LANG language negotiation, STAT+SYST+HELP+NOOP keepalive, TYPE A/I/E/L, MODE S/B/C, APPE append, REST restart, SIZE+MDTM file info, STOU unique-store, ALLO pre-allocate, REIN reinitialize session and trigger oversized filenames (256+ chars), path traversal (/../../../etc/passwd), invalid TYPE/MODE params, restart offsets beyond file size, MKD deeply nested paths, RNFR without RNTO, SITE commands with boundary values, non-ASCII LANG tags.\n\nOutput ONLY the complete modified request sequence:",
+    "answer": "USER anonymous\r\nPASS ubuntu\r\nPWD\r\nTYPE I\r\nQUIT\r\n",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 350,
+      "completion_tokens": 14,
+      "total_tokens": 364
+    },
+    "seconds": 0.6,
+    "parsed_arrays": []
+  },
+  {
+    "case": "enrich_SMTP",
+    "prompt": "The following is one sequence of SMTP client requests:\nEHLO test.example.org\r\n\n\nPlease add MAIL, RCPT, DATA, QUIT client requests in the proper locations to maximize protocol state coverage.\n\nIMPORTANT: Output the COMPLETE modified request sequence in wire-ready format. Format: One command per line, NO blank lines between commands. Do NOT write \\r\\n — just use normal line breaks. Use CONCRETE values — never <<USERNAME>> or <<VALUE>> placeholders. For DATA body: write body lines directly, end with a line containing only a dot (.). Example:\nEHLO fuzzer.test\nMAIL FROM:<fuzz@test.com> SIZE=1024\nRCPT TO:<victim@localhost>\nDATA\nFrom: fuzz@test.com\nSubject: test\n\nHello body\n.\n\nTips for coverage: try EHLO+MAIL+RCPT+DATA body+QUIT, AUTH LOGIN/PLAIN/GSSAPI/EXTERNAL, VRFY/EXPN probing, RSET+MAIL chains, BDAT chunked transfer, MAIL FROM with SIZE/BODY/ENVID/RET ESMTP params, RCPT TO with NOTIFY/ORCPT params, STARTTLS negotiation, DATA with MIME multipart bodies, oversized DATA content, multi-recipient sessions, NOOP+HELP+RSET keepalive and trigger malformed addresses (missing @, bare LF, null bytes in headers), oversized headers (8KB+), repeated RSET without EHLO, bare CR/LF in DATA, MAIL without RCPT, nested MIME boundaries, AUTH with invalid base64, BDAT with wrong chunk size, RCPT to non-existent local user.\n\nOutput ONLY the complete modified request sequence:",
+    "answer": "EHLO test.example.org\r\nMAIL FROM:<fuzz@test.com> SIZE=1024\r\nRCPT TO:<victim@localhost>\r\nDATA\r\nFrom: fuzz@test.com\r\nSubject: test\r\nHello body\r\n.\r\nQUIT\r\n",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 361,
+      "completion_tokens": 48,
+      "total_tokens": 409
+    },
+    "seconds": 2.0,
+    "parsed_arrays": []
+  }
+]

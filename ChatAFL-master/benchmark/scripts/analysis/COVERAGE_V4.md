@@ -146,11 +146,16 @@ and decreasing execution/monotonic coordinates stop collection. Corpus order is
 explicit discovery order, never glob order or silently clamped file mtimes. Input
 SHA256 and original mtimes are preserved in `replay-plan.json`.
 
-For explicitly labelled historical diagnostics only,
-`COVERAGE_V4_REQUIRE_COORDINATES=0` permits a wholly absent ledger. That mode uses
-original mtime order, leaves execution coordinates empty, and marks them invalid
-for a fixed-execution analysis. A partially populated ledger is always rejected.
-No missing coordinate is interpolated from episode work or assigned from `idx`.
+For native fuzzers that do not emit `queue-checkpoints.jsonl` (including
+AFlnet and ChatAFL), `run_dev` defaults to
+`COVERAGE_V4_REQUIRE_COORDINATES=0`. Replay uses the queue files' original mtime
+order; rows carry `coordinate_source=queue_mtime_unverified`, execution
+coordinates stay empty, and the terminal sets
+`fixed_execution_coordinates_valid=false`. These results preserve native queue
+replay collection but are not valid for fixed-execution comparisons. LoopFuzz
+remains strict by default. An explicit environment setting overrides the
+per-fuzzer default. A partially populated ledger is always rejected. No missing
+coordinate is interpolated from episode work or assigned from `idx`.
 
 ## Scope and Accumulation
 

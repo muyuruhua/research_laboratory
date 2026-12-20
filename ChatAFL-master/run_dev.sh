@@ -9,14 +9,18 @@
 
 # Volume挂载开发模式运行脚本
 # 用法：./run_dev.sh NUM_CONTAINERS TIMEOUT_MINUTES TARGET FUZZER
+# 后端：默认自动选择（Docker 可用优先，否则 native）；也可设置
+# EXECUTION_BACKEND=docker|native 显式指定。native 使用导出的镜像 rootfs + proot。
 #
 # ⚠️ 严禁在仍有实例运行时原地编辑本文件（2026-10-10 事故：bash 按偏移增量读取
 #    脚本，22h 长命令返回后会执行被编辑移位的字节，拉起 6 波 10×24h rogue 容器）。
 #    修改前先 `pgrep -f run_dev.sh` 确认为空，或 cp 成新文件再改。
 #    下游 profuzzbench_exec_all_dev.sh 已强制显式参数、缺参即退出（双保险）。
 
-PFBENCH="$PWD/benchmark"
-cd $PFBENCH
+SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PFBENCH="$SCRIPT_ROOT/benchmark"
+cd "$PFBENCH"
+source "$PFBENCH/scripts/execution/matrix_contract.sh"
 
 PATH=$PATH:$PFBENCH/scripts/execution:$PFBENCH/scripts/analysis
 NUM_CONTAINERS=$1
@@ -34,6 +38,8 @@ then
     echo "Example: $0 1 30 lightftp loopfuzz"
     echo "         $0 1 30 proftpd stateafl"
     echo "Known fuzzers: aflnet,chatafl,chatafl-cl1,chatafl-cl2,loopfuzz,stateafl,all"
+    echo "Backend: auto (default; Docker preferred, then native), docker, or native (proot; 9 standard targets × aflnet,chatafl,loopfuzz,stateafl)"
+    echo "Native requires exported image rootfs at NATIVE_IMAGE_ROOTS/<target>/rootfs (default: ~/.cache/chatafl/native-rootfs)."
     echo ""
     echo "Volume挂载开发模式："
     echo "  - 本地代码实时挂载到容器"
@@ -49,19 +55,13 @@ fi
 normalize_fuzzer_list() {
     local raw="$1" item canon out=""
     for item in $(echo "$raw" | tr ',' ' '); do
-        case "$item" in
-            loopfuzz|LoopFuzz) canon="loopfuzz" ;;
-            stateafl|StateAFL) canon="stateafl" ;;
-            aflnet|chatafl|chatafl-cl1|chatafl-cl2|all) canon="$item" ;;
-            "")
-                continue
-                ;;
-            *)
-                echo "[ERROR] Unknown fuzzer: $item" >&2
-                echo "[ERROR] Known fuzzers: aflnet,chatafl,chatafl-cl1,chatafl-cl2,loopfuzz,stateafl,all" >&2
-                exit 2
-                ;;
-        esac
+        [[ -n "$item" ]] || continue
+        canon="${item,,}"
+        if [[ "$canon" != all ]] && ! matrix_is_registered_fuzzer "$canon"; then
+            echo "[ERROR] Unknown fuzzer: $item" >&2
+            echo "[ERROR] Known fuzzers: ${REGISTERED_FUZZERS[*]},all" >&2
+            exit 2
+        fi
         out="${out:+$out,}$canon"
     done
     if [[ -z "$out" ]]; then
@@ -74,24 +74,26 @@ normalize_fuzzer_list() {
 validate_target_list() {
     local raw="$1" item
     for item in $(echo "$raw" | tr ',' ' '); do
-        case "$item" in
-            lightftp|bftpd|proftpd|pure-ftpd|exim|live555|kamailio|forked-daapd|lighttpd1|mosquitto|mosquitto-v2.0.18|mosquitto-v2.1.2|all)
-                ;;
-            "")
-                continue
-                ;;
-            *)
-                echo "[ERROR] Unknown target: $item" >&2
-                echo "[ERROR] Known targets: lightftp,bftpd,proftpd,pure-ftpd,exim,live555,kamailio,forked-daapd,lighttpd1,mosquitto,mosquitto-v2.0.18,mosquitto-v2.1.2,all" >&2
-                exit 2
-                ;;
-        esac
+        [[ -z "$item" ]] && continue
+        [[ "$item" == all ]] || matrix_is_registered_target "$item" || {
+            echo "[ERROR] Unknown target: $item" >&2
+            echo "[ERROR] Known targets: ${REGISTERED_TARGETS[*]},all" >&2
+            exit 2
+        }
     done
 }
 
 validate_target_list "$TARGET_LIST"
 FUZZER_LIST="$(normalize_fuzzer_list "$FUZZER_LIST")" || exit $?
 export FUZZER_LIST
+
+# Backend extension point: resolve the registered provider before Docker-only
+# setup. The existing Docker path remains unchanged; native uses its adapter.
+source "$PFBENCH/scripts/execution/execution_backend.sh"
+EXECUTION_BACKEND="$(execution_backend_resolve "${EXECUTION_BACKEND:-auto}")" || exit $?
+echo "[BACKEND] Selected execution backend: ${EXECUTION_BACKEND}"
+execution_backend_dispatch "$EXECUTION_BACKEND" \
+    "$PFBENCH" "$NUM_CONTAINERS" "$TIMEOUT" "$TARGET_LIST" "$FUZZER_LIST" || exit $?
 
 # Freeze the host-side execution layer before any potentially long setup or
 # campaign work.  Child dispatchers and their helpers resolve through PATH.
@@ -108,7 +110,7 @@ mkdir -p "$EXEC_SNAPSHOT_DIR/execution" "$EXEC_SNAPSHOT_DIR/analysis" || {
     echo "[ERROR] 无法初始化执行脚本快照目录: $EXEC_SNAPSHOT_DIR" >&2
     exit 1
 }
-if ! cp -a "$PFBENCH"/scripts/execution/*.sh "$PFBENCH"/scripts/execution/*.py "$EXEC_SNAPSHOT_DIR/execution/" || \
+if ! cp -a "$PFBENCH"/scripts/execution/*.sh "$PFBENCH"/scripts/execution/*.py "$PFBENCH"/scripts/execution/*.tsv "$EXEC_SNAPSHOT_DIR/execution/" || \
    ! cp -a "$PFBENCH/scripts/analysis/run_summary.py" "$EXEC_SNAPSHOT_DIR/analysis/run_summary.py"; then
     echo "[ERROR] 执行脚本快照复制失败: $EXEC_SNAPSHOT_DIR" >&2
     exit 1
@@ -220,7 +222,8 @@ fi
 # LLM 采样配置、git commit），保证 run-config.jsonl 能完整重建每个 run 的 arm。
 CHATAFL_GIT_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 PFBENCH=$PFBENCH PATH=$PATH NUM_CONTAINERS=$NUM_CONTAINERS TIMEOUT=$TIMEOUT \
-  SKIPCOUNT=$SKIPCOUNT TEST_TIMEOUT=$TEST_TIMEOUT KEY="$KEY" PROJECT_ROOT="$PROJECT_ROOT" \
+  SKIPCOUNT=$SKIPCOUNT TEST_TIMEOUT=$TEST_TIMEOUT KEY="$KEY" \
+  LLM_MODEL="${LLM_MODEL:-codex-auto-review}" PROJECT_ROOT="$PROJECT_ROOT" \
   CHATAFL_HYPOTHESIS="${CHATAFL_HYPOTHESIS:-}" \
   CHATAFL_NO_REFINEMENT="${CHATAFL_NO_REFINEMENT:-}" \
   CHATAFL_NO_FRONTIER="${CHATAFL_NO_FRONTIER:-}" \
@@ -239,6 +242,7 @@ PFBENCH=$PFBENCH PATH=$PATH NUM_CONTAINERS=$NUM_CONTAINERS TIMEOUT=$TIMEOUT \
   CHATAFL_ABLATION_THRESHOLD="${CHATAFL_ABLATION_THRESHOLD:-}" \
   CHATAFL_MAX_TOKENS="${CHATAFL_MAX_TOKENS:-}" \
   CHATAFL_LLM_TIMEOUT_MS="${CHATAFL_LLM_TIMEOUT_MS:-}" \
+  CHATAFL_LLM_LOW_SPEED_TIME_SEC="${CHATAFL_LLM_LOW_SPEED_TIME_SEC:-}" \
   CHATAFL_LLM_BASE="${CHATAFL_LLM_BASE:-}" \
   CHATAFL_MOCK_LLM="${CHATAFL_MOCK_LLM:-0}" \
   MOCK_PORT="${MOCK_PORT:-8099}" \

@@ -70,6 +70,28 @@ Where `container_number` specifies how many containers are created to run a sing
 
 When the script completes, in the `benchmark` directory a folder `result-<name of subject>` will be created, containing fuzzing results for each run.
 
+On hosts without a Docker daemon, both launchers accept `EXECUTION_BACKEND=native`. Native execution uses `proot` and exported root filesystems; the supported standard matrix is `lightftp,bftpd,proftpd,exim,live555,kamailio,forked-daapd,lighttpd1,mosquitto` × `aflnet,chatafl,chatafl-cl1,chatafl-cl2`. Export the nine built Docker images on a machine with Docker, then transfer and extract the bundle on the remote host:
+
+```bash
+# Machine with Docker and the nine target images:
+bash benchmark/scripts/execution/export_native_rootfs.sh /tmp/chatafl-native-rootfs.tar.gz
+
+# Remote host, after transferring the bundle:
+mkdir -p "$HOME/.cache/chatafl/native-rootfs"
+tar -xzf /tmp/chatafl-native-rootfs.tar.gz -C "$HOME/.cache/chatafl/native-rootfs"
+EXECUTION_BACKEND=native ./run_dev.sh 1 2 all all
+```
+
+`run.sh` uses the same backend selector and argument order. Docker remains the default. Set `NATIVE_IMAGE_ROOTS` to use another rootfs cache. Native trials run sequentially, use the host network so a host-local LLM endpoint remains reachable, and move FTP/SMTP listeners that require privileged ports to 2121/2525 in their temporary trial copies.
+
+Each target gets the standard `benchmark/results-<target>_<timestamp>/` directory with `.result_manifest.tsv`, per-archive `.sample_status/` audit records (including SHA-256), extracted `out-*` data, archives, native logs, and `run_summary.csv`. Coverage replay is recorded per trial as present or unavailable. These records make the 36 combinations dispatchable and auditable; they do not claim a combination has completed until its status is `completed`.
+
+`monitor.sh` discovers Docker containers and native result directories through its in-file backend providers. Native output directories include per-target and per-fuzzer metadata, so all four fuzzer labels and the target filter continue to work for the matrix:
+
+```bash
+NATIVE_MONITOR_ROOT=benchmark ./monitor.sh lightftp,bftpd -1 --csv -o /tmp/monitor-native
+```
+
 ### 1.4. Analyzing Results
 
 The `analyze.sh` script is used to analyze data and construct plots illustrating the average code and state coverage over time for fuzzers on each subject. The script is executed using the following command:

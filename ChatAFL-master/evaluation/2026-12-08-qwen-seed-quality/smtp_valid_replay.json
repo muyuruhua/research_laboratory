@@ -1,0 +1,130 @@
+[
+  {
+    "case": "as_written",
+    "trace": [
+      {
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "220 60baa9f945e1 ESMTP Exim 4.90_214-38e3d2dff Tue, 08 Dec 2026 15:05:06 +0000"
+          ]
+        }
+      },
+      {
+        "send": "EHLO localhost  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250-60baa9f945e1 Hello localhost [172.17.0.1]",
+            "250-SIZE 52428800",
+            "250-8BITMIME",
+            "250-PIPELINING",
+            "250-AUTH NTLM PLAIN",
+            "250-CHUNKING",
+            "250-PRDR",
+            "250 HELP"
+          ]
+        }
+      },
+      {
+        "send": "MAIL FROM:<fuzz@test.com> SIZE=1024  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250 OK"
+          ]
+        }
+      },
+      {
+        "send": "RCPT TO:<root@60baa9f945e1>  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250 Accepted"
+          ]
+        }
+      },
+      {
+        "send": "DATA  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "354 Enter message, ending with \".\" on a line by itself"
+          ]
+        }
+      },
+      {
+        "send_body": "b'From: fuzz@test.com  \\r\\nSubject: test  \\r\\nHello body  \\r\\n.  \\r\\nQUIT\\r\\n\\r\\n'",
+        "recv": {
+          "status": "timeout",
+          "lines": []
+        }
+      }
+    ]
+  },
+  {
+    "case": "dot_line_fixed",
+    "trace": [
+      {
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "220 60baa9f945e1 ESMTP Exim 4.90_214-38e3d2dff Tue, 08 Dec 2026 15:05:08 +0000"
+          ]
+        }
+      },
+      {
+        "send": "EHLO localhost  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250-60baa9f945e1 Hello localhost [172.17.0.1]",
+            "250-SIZE 52428800",
+            "250-8BITMIME",
+            "250-PIPELINING",
+            "250-AUTH NTLM PLAIN",
+            "250-CHUNKING",
+            "250-PRDR",
+            "250 HELP"
+          ]
+        }
+      },
+      {
+        "send": "MAIL FROM:<fuzz@test.com> SIZE=1024  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250 OK"
+          ]
+        }
+      },
+      {
+        "send": "RCPT TO:<root@60baa9f945e1>  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250 Accepted"
+          ]
+        }
+      },
+      {
+        "send": "DATA  ",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "354 Enter message, ending with \".\" on a line by itself"
+          ]
+        }
+      },
+      {
+        "send_body": "b'From: fuzz@test.com  \\r\\nSubject: test  \\r\\nHello body  \\r\\n.\\r\\nQUIT\\r\\n\\r\\n'",
+        "recv": {
+          "status": "reply",
+          "lines": [
+            "250 OK id=1xawke-00000O-3d"
+          ]
+        }
+      }
+    ]
+  }
+]

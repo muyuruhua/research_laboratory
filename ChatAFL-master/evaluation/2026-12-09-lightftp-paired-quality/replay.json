@@ -1,0 +1,2272 @@
+[
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "MFMT 2023-10-01T12:00:00.000Z /example.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "STOU example_unique.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-11",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "MFMT 1234567890",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "STOU newfile",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-11",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MFMT 2023-10-01T12:00:00.000Z /path/to/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "XCRC /path/to/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-16",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous  ",
+        "status": "331",
+        "response": "331 User anonymous   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MFMT /testfile  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "XCRC /testfile  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-16",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XMD5 /path/to/file",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "STOU",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-21",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous  ",
+        "status": "331",
+        "response": "331 User anonymous   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XMD5  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "STOU newfile  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-21",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XCRC /path/to/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "STOU /path/to/newfile.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-26",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XCRC",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "STOU testfile",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-26",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "REIN",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "CWD /uploads",
+        "status": "550",
+        "response": "550 File or directory unavailable."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-31",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous  ",
+        "status": "331",
+        "response": "331 User anonymous   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "REIN  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "CWD /pub  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-31",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XSTAT /path/to/file",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "XMD5 /path/to/file",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-35",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "XSTAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XMD5",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-35",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "MKD new_directory",
+        "status": "550",
+        "response": "550 Permission denied."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XMD5 /new_directory",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-40",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XMD5",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "MKD /testdir",
+        "status": "550",
+        "response": "550 Permission denied."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-40",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XSTAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-45",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous  ",
+        "status": "331",
+        "response": "331 User anonymous   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XSTAT  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XLIST  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-45",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "CWD /",
+        "status": "250",
+        "response": "250 Requested file action okay, completed."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "CWD /pub",
+        "status": "550",
+        "response": "550 File or directory unavailable."
+      },
+      {
+        "command": "LIST",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XCRC /pub/file.txt",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-50",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous  ",
+        "status": "331",
+        "response": "331 User anonymous   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "CWD /pub  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XCRC  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-50",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "MKD test_directory",
+        "status": "550",
+        "response": "550 Permission denied."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-55",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "MKD testdir",
+        "status": "550",
+        "response": "550 Permission denied."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-55",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "FEAT",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "TYPE I",
+        "status": "200",
+        "response": "200 Type set to I."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "MFMT 2023-10-01T12:00:00.000Z test/file.txt",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "TYPE A",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-56",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MFMT 1234567890  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-56",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "STAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "MFMT 2023-10-01T12:00:00.000Z test/file.txt",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-61",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "STAT  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MFMT  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-61",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "ABOR",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "MKD test",
+        "status": "226",
+        "response": "226 Transfer complete. Closing data connection."
+      },
+      {
+        "command": "XMKD test/dir",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-66",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "ABOR  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XMKD test  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-66",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XMKD test",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XLIST",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-71",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XMKD test  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "XLIST  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-71",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "TYPE I",
+        "status": "200",
+        "response": "200 Type set to I."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "QUIT",
+        "status": "257",
+        "response": "257 Directory created."
+      }
+    ],
+    "request_id": "283-76",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-76",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "MLST /",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XPWD",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-80",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MLST .  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XPWD  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-80",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "ABOR",
+        "status": "226",
+        "response": "226 Transfer complete. Closing data connection."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XPWD",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-85",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "ABOR  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XPWD  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-85",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XPWD",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-90",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XPWD  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-90",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "QUIT",
+        "status": "257",
+        "response": "257 Directory created."
+      }
+    ],
+    "request_id": "283-95",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "FEAT  ",
+        "status": "211",
+        "response": "211 End."
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XLIST  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-95",
+    "model": "Qwen3-4B"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "XPWD",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "APPE test/file.txt",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "550",
+        "response": "550 Permission denied."
+      }
+    ],
+    "request_id": "283-102",
+    "model": "gpt-4o-mini"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu  ",
+        "status": "331",
+        "response": "331 User ubuntu   OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu  ",
+        "status": "530",
+        "response": "530 Invalid user name or password."
+      },
+      {
+        "command": "SYST  ",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "APPE test/file.txt  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "LIST  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "MKD test  ",
+        "status": "530",
+        "response": "530 Please login with USER and PASS."
+      },
+      {
+        "command": "XPWD  ",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-102",
+    "model": "Qwen3-4B"
+  }
+]

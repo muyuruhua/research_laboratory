@@ -1,0 +1,14 @@
+[
+  {
+    "protocol": "FTP",
+    "answer": "USER anonymous  \nPASS ubuntu  \nPWD  \nTYPE  \nQUIT",
+    "finish_reason": "stop",
+    "model": "Qwen3-4B"
+  },
+  {
+    "protocol": "SMTP",
+    "answer": "EHLO localhost\nMAIL FROM:<user@example.com>\nRCPT TO:<user2@example.com>\nDATA\n<QUIET>\nQUIT",
+    "finish_reason": "stop",
+    "model": "Qwen3-4B"
+  }
+]

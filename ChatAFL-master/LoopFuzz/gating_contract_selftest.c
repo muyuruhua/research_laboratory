@@ -2371,6 +2371,10 @@ static void test_elapsed_time_campaign_without_call_cap(void) {
   assert(campaign_policy_error() == NULL);
   assert(!strcmp(campaign_resource_basis(), "elapsed-time"));
   assert(!campaign_deadline_reached());
+  stop_soon = 1;
+  assert(campaign_deadline_reached());
+  assert(!campaign_startup_expired && !campaign_wallclock_expired);
+  stop_soon = 0;
   /* An uncapped time campaign must not silently inherit the old 5000-call
    * cutoff. This exercises the production admission point, not a formula. */
   for (u32 i = 0; i < 5001; i++) assert(execution_admit(NULL, 0));

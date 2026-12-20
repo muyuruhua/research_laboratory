@@ -1,0 +1,13 @@
+regions 12
+0 108 OPTIONS rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 1  
+1 82 DESCRIBE rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 2 
+2 125 SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 3  Tr
+3 97 PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 4  Ses
+4 79 PAUSE rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 5  Se
+5 82 TEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 6 
+6 111 OPTIONS rtsp://127.0.0.1:8554/invalidStream RTSP/1.0  CSeq: 
+7 127 SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 8  Tr
+8 97 PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 9  Ses
+9 126 SETUP rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 10  T
+10 98 PLAY rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 11  Se
+11 83 TEARDOWN rtsp://127.0.0.1:8554/testStream RTSP/1.0  CSeq: 12

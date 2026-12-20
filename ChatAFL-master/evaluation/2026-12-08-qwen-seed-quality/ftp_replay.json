@@ -1,0 +1,26 @@
+[
+  {
+    "request": "<greeting>",
+    "response": "220 bftpd 5.3 at 172.17.0.2 ready."
+  },
+  {
+    "request": "USER anonymous",
+    "response": "331 Password please."
+  },
+  {
+    "request": "PASS ubuntu",
+    "response": "530 Anonymous login disabled."
+  },
+  {
+    "request": "PWD",
+    "response": "503 USER expected."
+  },
+  {
+    "request": "TYPE I",
+    "response": "503 USER expected."
+  },
+  {
+    "request": "QUIT",
+    "response": "221 See you later..."
+  }
+]

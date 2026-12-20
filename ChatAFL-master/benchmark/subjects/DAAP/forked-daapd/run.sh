@@ -166,6 +166,19 @@ validate_loopfuzz_llm_cap() {
   }
 }
 
+loopfuzz_stop_grace_seconds() {
+  local timeout_ms="${CHATAFL_LLM_TIMEOUT_MS:-120000}"
+  if [[ ! "$timeout_ms" =~ ^[0-9]{1,6}$ ]]; then
+    timeout_ms=120000
+  else
+    timeout_ms=$((10#$timeout_ms))
+    if (( timeout_ms < 10000 || timeout_ms > 900000 )); then
+      timeout_ms=120000
+    fi
+  fi
+  printf '%s\n' "$(((timeout_ms + 999) / 1000 + 60))"
+}
+
 FUZZER_DIR="$FUZZER"
 if [ "$FUZZER" = "loopfuzz" ]; then
   FUZZER_DIR="loopfuzz"
@@ -282,7 +295,9 @@ if strstr "$FUZZER" "afl" || strstr "$FUZZER" "llm" || [ "$FUZZER" = "loopfuzz" 
         rm -rf "${WORKDIR}/${OUTDIR}"
         SEED_ARG="-i ${INPUTS}"
       fi
-      timeout -k 360s --preserve-status $REMAIN /home/ubuntu/${FUZZER_DIR}/afl-fuzz -d ${SEED_ARG} -o $OUTDIR -N tcp://127.0.0.1/3689 $OPTIONS "${RESET_ARGS[@]}" ${WORKDIR}/${TARGET_DIR}/src/forked-daapd -d 0 -c ${WORKDIR}/forked-daapd.conf -f
+      STOP_GRACE=360
+      [ "$FUZZER" != "loopfuzz" ] || STOP_GRACE="$(loopfuzz_stop_grace_seconds)"
+      timeout -k "${STOP_GRACE}s" --preserve-status "$REMAIN" /home/ubuntu/${FUZZER_DIR}/afl-fuzz -d ${SEED_ARG} -o $OUTDIR -N tcp://127.0.0.1/3689 $OPTIONS "${RESET_ARGS[@]}" ${WORKDIR}/${TARGET_DIR}/src/forked-daapd -d 0 -c ${WORKDIR}/forked-daapd.conf -f
       STATUS=$?
       [ "$STATUS" = "0" ] && break
       if [ "$FUZZER" = "loopfuzz" ]; then

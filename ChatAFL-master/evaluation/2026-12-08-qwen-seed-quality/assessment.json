@@ -1,0 +1,30 @@
+{
+  "FTP": {
+    "extracted_arrays": 41,
+    "unique_arrays": 35,
+    "malformed_bracket_spans": 3,
+    "finish_reasons": [
+      "stop",
+      "stop"
+    ]
+  },
+  "SMTP": {
+    "extracted_arrays": 34,
+    "unique_arrays": 13,
+    "malformed_bracket_spans": 1,
+    "finish_reasons": [
+      "stop",
+      "stop"
+    ]
+  },
+  "RTSP_replay": {
+    "regions": 23,
+    "blank_regions": 11,
+    "statuses": {
+      "RTSP/1.0 210 OK": 2,
+      "RTSP/1.0 400 Bad Request": 11,
+      "RTSP/1.0 404 Stream Not Found": 1,
+      "RTSP/1.0 454 Session Not Found": 9
+    }
+  }
+}

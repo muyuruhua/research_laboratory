@@ -47,5 +47,28 @@ for dockerfile in subjects/*/*/Dockerfile-stateafl; do
 done
 
 if [ "$found" -ne 1 ]; then
-    echo "[stateafl] 未发现任何 Dockerfile-stateafl（当前支持 proftpd/live555/kamailio/forked-daapd）"
+	echo "[stateafl] 未发现 Dockerfile-stateafl，使用标准镜像内固定源码构建原版九目标"
 fi
+
+# Standard images already contain their pinned, patched source and gcov build.
+# Reuse those exact trees where a subject-specific StateAFL Dockerfile is absent.
+for img in lightftp bftpd proftpd pure-ftpd exim live555 kamailio forked-daapd lighttpd1; do
+    case "$img" in
+        lightftp) dir=subjects/FTP/LightFTP ;;
+        bftpd) dir=subjects/FTP/BFTPD ;;
+        proftpd) dir=subjects/FTP/ProFTPD ;;
+        pure-ftpd) dir=subjects/FTP/PureFTPD ;;
+        exim) dir=subjects/SMTP/Exim ;;
+        live555) dir=subjects/RTSP/Live555 ;;
+        kamailio) dir=subjects/SIP/Kamailio ;;
+        forked-daapd) dir=subjects/DAAP/forked-daapd ;;
+        lighttpd1) dir=subjects/HTTP/Lighttpd1 ;;
+    esac
+    [ -f "$dir/Dockerfile-stateafl" ] && continue
+    if [ "$FORCE" != "1" ] && docker image inspect "${img}-stateafl" >/dev/null 2>&1; then
+        echo "[stateafl] 镜像 ${img}-stateafl 已存在，跳过（FORCE=1 强制重建）"
+        continue
+    fi
+    echo "[stateafl] Building ${img}-stateafl from pinned ${dir} source ..."
+    bash "$PFBENCH/scripts/execution/build_native_stateafl.sh" "$img" || exit 1
+done

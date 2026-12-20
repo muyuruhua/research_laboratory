@@ -1,0 +1,23 @@
+[
+  {
+    "protocol": "FTP",
+    "model": "Qwen3-4B",
+    "finish_reason": "stop",
+    "answer": "PASS: [\"PASS <<VALUE>>\\r\\n\"]\nSYST: [\"SYST\\r\\n\"]\nOPTS: [\"OPTS <<VALUE>>\\r\\n\"]\nQUIT: [\"QUIT\\r\\n\"]\nCLOSE: [\"CLOSE\\r\\n\"]\nOPEN: [\"OPEN <<VALUE>>\\r\\n\"]\nTYPE: [\"TYPE <<VALUE>>\\r\\n\"]\nMODE: [\"MODE <<VALUE>>\\r\\n\"]\nSTRU: [\"STRU <<VALUE>>\\r\\n\"]\nALLO: [\"ALLO <<VALUE>>\\r\\n\"]\nREST: [\"REST <<VALUE>>\\r\\n\"]\nRETR: [\"RETR <<VALUE>>\\r\\n\"]\nSTOR: [\"STOR <<VALUE>>\\r\\n\"]\nAPPE: [\"APPE <<VALUE>>\\r\\n\"]\nDELE: [\"DELE <<VALUE>>\\r\\n\"]\nRMD: [\"RMD <<VALUE>>\\r\\n\"]\nMNED: [\"MNED <<VALUE>>\\r\\n\"]\nSITE: [\"SITE <<VALUE>>\\r\\n\"]\nPWD: [\"PWD\\r\\n\"]\nCDUP: [\"CDUP\\r\\n\"]\nCWD: [\"CWD <<VALUE>>\\r\\n\"]\nPWD: [\"PWD\\r\\n\"]\nLIST: [\"LIST <<VALUE>>\\r\\n\"]\nNLST: [\"NLST <<VALUE>>\\r\\n\"]\nSTAT: [\"STAT <<VALUE>>\\r\\n\"]\nABOR: [\"ABOR\\r\\n\"]\nFEAT: [\"FEAT\\r\\n\"]",
+    "parsed_arrays": 27
+  },
+  {
+    "protocol": "SMTP",
+    "model": "Qwen3-4B",
+    "finish_reason": "stop",
+    "answer": "AUTH: [\"AUTH <<MECHANISM>>\\r\\n\"]\nMAIL: [\"MAIL FROM:<<<VALUE>>>\\r\\n\"]\nRCPT: [\"RCPT TO:<<<VALUE>>>\\r\\n\"]\nDATA: [\"DATA\\r\\n\"]\nRSET: [\"RSET\\r\\n\"]\nNOOP: [\"NOOP\\r\\n\"]\nQUIT: [\"QUIT\\r\\n\"]\nHELO: [\"HELO <<VALUE>>\\r\\n\"]",
+    "parsed_arrays": 8
+  },
+  {
+    "protocol": "RTSP",
+    "model": "Qwen3-4B",
+    "finish_reason": "stop",
+    "answer": "OPTIONS: [\"OPTIONS <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nSETUP: [\"SETUP <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nPLAY: [\"PLAY <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nPAUSE: [\"PAUSE <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nTEARDOWN: [\"TEARDOWN <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nGET_PARAMETER: [\"GET_PARAMETER <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]\nSET_PARAMETER: [\"SET_PARAMETER <<VALUE>> RTSP/1.0\\r\\n\",\"CSeq: <<VALUE>>\\r\\n\",\"\\r\\n\"]",
+    "parsed_arrays": 7
+  }
+]

@@ -1,0 +1,1350 @@
+[
+  {
+    "request_id": "283-11",
+    "required_commands": [
+      "MFMT",
+      "STOU"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT 2023-10-01T12:00:00.000Z /example.txt"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,152,193"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-11",
+    "required_commands": [
+      "MFMT",
+      "STOU"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT 1234567890"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "FEAT"
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-16",
+    "required_commands": [
+      "MFMT",
+      "XCRC"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT 2023-10-01T12:00:00.000Z /path/to/file.txt"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "FEAT",
+      "PWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-16",
+    "required_commands": [
+      "MFMT",
+      "XCRC"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT /testfile"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "FEAT  ",
+      "PWD  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-21",
+    "required_commands": [
+      "XMD5",
+      "STOU"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,152,193"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-21",
+    "required_commands": [
+      "XMD5",
+      "STOU"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [
+      "XMD5"
+    ],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "FEAT  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-26",
+    "required_commands": [
+      "XCRC",
+      "STOU"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,152,193"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-26",
+    "required_commands": [
+      "XCRC",
+      "STOU"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [
+      "XCRC"
+    ],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "FEAT"
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-31",
+    "required_commands": [
+      "REIN",
+      "CWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "REIN",
+      "SYST",
+      "PWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-31",
+    "required_commands": [
+      "REIN",
+      "CWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "REIN  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-35",
+    "required_commands": [
+      "XSTAT",
+      "XMD5"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,152,193"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-35",
+    "required_commands": [
+      "XSTAT",
+      "XMD5"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [
+      "XMD5"
+    ],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "FEAT"
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-40",
+    "required_commands": [
+      "XMD5",
+      "MKD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "MKD new_directory"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-40",
+    "required_commands": [
+      "XMD5",
+      "MKD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [
+      "XMD5"
+    ],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "FEAT"
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-45",
+    "required_commands": [
+      "XSTAT",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,152,193"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-45",
+    "required_commands": [
+      "XSTAT",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "FEAT  ",
+      "PWD  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-50",
+    "required_commands": [
+      "CWD",
+      "XCRC"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 11,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "CWD /",
+      "PWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-50",
+    "required_commands": [
+      "CWD",
+      "XCRC"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [
+      "XCRC"
+    ],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "CWD /pub  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-55",
+    "required_commands": [
+      "MKD",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "MKD test_directory"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-55",
+    "required_commands": [
+      "MKD",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER anonymous",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "FEAT"
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-56",
+    "required_commands": [
+      "MFMT",
+      "TYPE"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 12,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT 2023-10-01T12:00:00.000Z test/file.txt"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "FEAT",
+      "TYPE I"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-56",
+    "required_commands": [
+      "MFMT",
+      "TYPE"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": false,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT 1234567890"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "FEAT  ",
+      "PWD  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-61",
+    "required_commands": [
+      "MFMT",
+      "STAT"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [
+      "MFMT 2023-10-01T12:00:00.000Z test/file.txt"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "STAT"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-61",
+    "required_commands": [
+      "MFMT",
+      "STAT"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 10,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 10,
+    "wire_line_count": 11,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [
+      "MFMT"
+    ],
+    "mfmt_lines": [
+      "MFMT"
+    ],
+    "mfmt_rfc3659_syntax": false,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "FEAT  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-66",
+    "required_commands": [
+      "ABOR",
+      "XMKD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,132,209"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-66",
+    "required_commands": [
+      "ABOR",
+      "XMKD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "PORT 127,0,0,1,132,209  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-71",
+    "required_commands": [
+      "XMKD",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "PORT 127,0,0,1,132,209"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-71",
+    "required_commands": [
+      "XMKD",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "XMKD test  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-76",
+    "required_commands": [
+      "STAT",
+      "TYPE"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "STAT",
+      "PWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-76",
+    "required_commands": [
+      "STAT",
+      "TYPE"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 8,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 8,
+    "wire_line_count": 9,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": false,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "STAT  ",
+      "PWD  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-80",
+    "required_commands": [
+      "MLST",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "MLST /"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-80",
+    "required_commands": [
+      "MLST",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 10,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 10,
+    "wire_line_count": 11,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "FEAT  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-85",
+    "required_commands": [
+      "ABOR",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "ABOR"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-85",
+    "required_commands": [
+      "ABOR",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "ABOR  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-90",
+    "required_commands": [
+      "STAT",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "STAT",
+      "PWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-90",
+    "required_commands": [
+      "STAT",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 10,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 10,
+    "wire_line_count": 11,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "STAT  ",
+      "FEAT  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-95",
+    "required_commands": [
+      "STAT",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "STAT",
+      "PWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-95",
+    "required_commands": [
+      "STAT",
+      "XLIST"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 10,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 10,
+    "wire_line_count": 11,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "STAT  ",
+      "FEAT  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-102",
+    "required_commands": [
+      "APPE",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 0,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 0,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": true,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu",
+      "PASS ubuntu",
+      "SYST",
+      "PWD",
+      "XPWD"
+    ],
+    "model": "gpt-4o-mini",
+    "finish_reason": "stop"
+  },
+  {
+    "request_id": "283-102",
+    "required_commands": [
+      "APPE",
+      "XPWD"
+    ],
+    "writer_exit": 0,
+    "raw_fence": false,
+    "raw_literal_crlf": false,
+    "raw_trailing_space_lines": 9,
+    "wire_fence": false,
+    "wire_literal_crlf": false,
+    "wire_internal_blank": false,
+    "wire_trailing_space_lines": 9,
+    "wire_line_count": 10,
+    "source_subsequence": true,
+    "credential_values_preserved": true,
+    "credentials_byte_exact": false,
+    "required_present": true,
+    "missing_required_arguments": [],
+    "mfmt_lines": [],
+    "mfmt_rfc3659_syntax": true,
+    "ends_quit": true,
+    "first_lines": [
+      "USER ubuntu  ",
+      "PASS ubuntu  ",
+      "SYST  ",
+      "PWD  ",
+      "PORT 127,0,0,1,132,209  "
+    ],
+    "model": "Qwen3-4B",
+    "finish_reason": "stop"
+  }
+]

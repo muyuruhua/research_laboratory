@@ -1,0 +1,1067 @@
+[
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MFMT 2023-10-01T12:00:00.000Z /path/to/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "STOU newfile.txt",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-11"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "MFMT 2023-10-01T12:00:00.000Z /path/to/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "XCRC /path/to/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-16"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "STOU newfile.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-21"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XCRC",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "STOU newfile.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-26"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "REIN",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "CWD /",
+        "status": "250",
+        "response": "250 Requested file action okay, completed."
+      },
+      {
+        "command": "LIST",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "QUIT",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      }
+    ],
+    "request_id": "283-31"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XSTAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XMD5",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-35"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test_dir",
+        "status": "550",
+        "response": "550 Permission denied."
+      },
+      {
+        "command": "XMD5 /test_dir/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-40"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "XSTAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      }
+    ],
+    "request_id": "283-45"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "CWD /",
+        "status": "250",
+        "response": "250 Requested file action okay, completed."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XCRC",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-50"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER anonymous",
+        "status": "331",
+        "response": "331 User anonymous OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,152,193",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "MKD new_folder",
+        "status": "550",
+        "response": "550 Permission denied."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-55"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "MFMT 2023-04-01T12:00:00.000Z \"test.txt\"",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "TYPE I",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD",
+        "status": "200",
+        "response": "200 Type set to I."
+      },
+      {
+        "command": "QUIT",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      }
+    ],
+    "request_id": "283-56"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "MFMT test/file.txt",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "STAT test/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-61"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "ABOR",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "MKD test",
+        "status": "226",
+        "response": "226 Transfer complete. Closing data connection."
+      },
+      {
+        "command": "XMKD test/nested",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-66"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "XMKD test",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-71"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "STAT",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-76"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "MLST /",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XPWD",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-80"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "ABOR",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "XPWD",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-85"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XPWD",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "QUIT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      }
+    ],
+    "request_id": "283-90"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "STAT",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "XLIST",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "QUIT",
+        "status": "257",
+        "response": "257 Directory created."
+      }
+    ],
+    "request_id": "283-95"
+  },
+  {
+    "banner": "220",
+    "transcript": [
+      {
+        "command": "USER ubuntu",
+        "status": "331",
+        "response": "331 User ubuntu OK. Password required"
+      },
+      {
+        "command": "PASS ubuntu",
+        "status": "230",
+        "response": "230 User logged in, proceed."
+      },
+      {
+        "command": "SYST",
+        "status": "215",
+        "response": "215 UNIX Type: L8"
+      },
+      {
+        "command": "PWD",
+        "status": "257",
+        "response": "257 \"/\" is a current directory."
+      },
+      {
+        "command": "PORT 127,0,0,1,132,209",
+        "status": "200",
+        "response": "200 Command okay."
+      },
+      {
+        "command": "LIST",
+        "status": "150",
+        "response": "150 File status okay; about to open data connection."
+      },
+      {
+        "command": "MKD test",
+        "status": "451",
+        "response": "451 Requested action aborted. Local error in processing."
+      },
+      {
+        "command": "XPWD",
+        "status": "257",
+        "response": "257 Directory created."
+      },
+      {
+        "command": "APPE test/file.txt",
+        "status": "500",
+        "response": "500 Syntax error, command unrecognized."
+      },
+      {
+        "command": "QUIT",
+        "status": "221",
+        "response": "221 "
+      }
+    ],
+    "request_id": "283-102"
+  }
+]

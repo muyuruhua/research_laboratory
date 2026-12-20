@@ -1,0 +1,14 @@
+EHLO localhost
+MAIL FROM:<ubuntu@ubuntu> SIZE=1024
+RCPT TO:<ubuntu@ubuntu> NOTIFY=SUCCESS
+RSET
+MAIL FROM:<ubuntu@ubuntu>
+RCPT TO:<ubuntu@ubuntu>
+RCPT TO:<ubuntu@ubuntu>
+DATA
+From: ubuntu@ubuntu
+Subject: test
+abc
+.
+QUIT
+
